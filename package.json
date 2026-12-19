@@ -1,0 +1,21 @@
+{
+  "name": "hermes-avatars",
+  "version": "1.0.0",
+  "description": "Live animated faces for your Hermes agents, a messenger-style agent list, and a panel to pick each look.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "hermes-avatar": "bin/hermes-avatar.mjs"
+  },
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "build": "node --disable-warning=ExperimentalWarning scripts/build-gallery.mjs && node plugin/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "repository": "github:raitoxlol/hermes-avatars",
+  "private": true
+}

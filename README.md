@@ -1,0 +1,75 @@
+# Hermes Avatar Engine
+
+Live animated faces for your [Hermes](https://github.com/NousResearch/hermes-agent) agents, in a sidebar that works like a messenger.
+
+[![Preview](docs/preview.webp)](docs/demo.mp4)
+
+[Watch the full demo](docs/demo.mp4) (42 seconds)
+
+- **Faces that react.** An agent's avatar thinks, works, waits for you and celebrates along with the real chat.
+- **43 characters**, any color, three finishes: Smooth, Fluffy and Glass.
+- **One row per agent**, showing its last message. Pin, drag, hide, or right-click for more. Older chats are behind the clock button.
+- **Your look follows the agent.** It is saved inside the agent's own picture, so every device with the plugin shows it.
+
+## Install
+
+In Hermes: **Hermes Market → Plugins → + (Install from Git)**, then enter
+
+```
+raitoxlol/hermes-avatars
+```
+
+Then click **Customize** at the bottom of the agent list and pick a face.
+
+Hermes marks it "Unverified", as it does any plugin outside its own catalog. [`desktop/plugin.js`](desktop/plugin.js) is the whole plugin,
+not minified, if you want to read it first.
+
+Tested with Hermes 1.0.7, mostly in the browser version and more lightly in the macOS app. The plugin draws over parts of the Hermes window, so a
+future Hermes update may need an update here too. If that happens, the normal chat list and pictures show again.
+
+<details>
+<summary>Install by hand</summary>
+
+```sh
+git clone https://github.com/raitoxlol/hermes-avatars
+mkdir -p ~/.hermes/desktop-plugins/hermes-avatars
+cp hermes-avatars/desktop/plugin.js ~/.hermes/desktop-plugins/hermes-avatars/
+```
+
+Run this on the computer the app runs on. For the browser version, that is the Hermes server.
+</details>
+
+## Use
+
+![Agent list with its right-click menu](docs/agents.jpg)
+
+- **Right-click** an agent (long-press on touch) for past chats, pin, hide, mark as read and more.
+- **Drag** to reorder. **Cmd/Ctrl-click** opens in a new tab.
+- **All chats** at the bottom brings the normal Hermes list back.
+- To remove everything, turn the plugin off or uninstall it under Plugins. Pictures you saved stay with your agents.
+
+![Customize panel](docs/customize.jpg)
+
+## Make your own character
+
+From a clone of this repo, with Node 23.6 or newer, `rsvg-convert` and `ffmpeg`, on the machine Hermes runs on:
+
+```sh
+node bin/hermes-avatar.mjs generate --persona "Cal, a desk calendar" --color "#f2384b" --set-agent cal
+```
+
+It asks Hermes' own model to draw the character, then the Claude CLI if that fails. `--engine offline` uses no model and picks a ready-made
+shape. The agent's old picture is backed up to `~/.hermes/avatar-engine/backups/`.
+
+To offer a character in Customize, add it to `gallery/`, then run `npm install` and `npm run build`.
+
+## Privacy
+
+The plugin makes no network requests of its own. It only talks to your Hermes. Nothing is collected.
+
+## Credits
+
+The characters are drawn by [Open Bot Avatar](https://github.com/DominikScholz/open-bot-avatar) by Dominik Scholz (MIT). 23 of the
+characters come from that project, and its source is included in `vendor/` with its license.
+
+This is an independent project, not affiliated with Nous Research. MIT license.
