@@ -1,6 +1,6 @@
 name: hermes-avatars
-version: 1.0.0
-description: "A live animated face for every agent, in a messenger-style list. 43 characters, any color, three finishes."
+version: "1.1.0"
+description: "A live animated face for every agent, in a messenger-style list. 43 characters, or any emoji, in any color and three finishes."
 author: raitoxlol
 license: MIT
 homepage: https://github.com/raitoxlol/hermes-avatars
