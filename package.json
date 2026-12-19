@@ -1,6 +1,6 @@
 {
   "name": "hermes-avatars",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Live animated faces for your Hermes agents, a messenger-style agent list, and a panel to pick each look.",
   "type": "module",
   "license": "MIT",

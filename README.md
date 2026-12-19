@@ -44,6 +44,13 @@ Run this on the computer the app runs on. For the browser version, that is the H
 There is also a smaller edition in [`catalog/`](catalog/) that uses only the official plugin SDK: the agent list gets its own pane beside
 Chats, and the faces are live there. Use one or the other, not both.
 
+## On your phone
+
+- **In the phone's browser**, open the same Hermes address you use elsewhere and sign in. The list, the live faces and Customize all work there.
+  Add it to your home screen to open it like an app.
+- **In the Hermes Mobile app**, plugins do not run, so faces do not react and there is no Customize. It can only use the picture Customize
+  saved: a short moving loop in the finish you picked, or a still when you saved from Safari.
+
 ## Use
 
 ![Agent list with its right-click menu](docs/agents.jpg)

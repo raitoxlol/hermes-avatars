@@ -1650,7 +1650,7 @@ function trace(field, level, flat) {
   }
   const a = linkA, b = linkB;
   let count2 = 0;
-  const join = (p, q) => {
+  const join2 = (p, q) => {
     if (a[p] < 0) {
       if (count2 === order.length) {
         const grown2 = new Int32Array(2 * count2);
@@ -1662,8 +1662,8 @@ function trace(field, level, flat) {
     } else b[p] = q;
   };
   const link3 = (p, q) => {
-    join(p, q);
-    join(q, p);
+    join2(p, q);
+    join2(q, p);
   };
   const runs = runsOf(nx);
   for (let j = 0; j < ny - 1; j++) {
@@ -6566,15 +6566,6 @@ function emojiMaterial(emoji, state) {
   }
   return material;
 }
-function emojiPicture(look, size) {
-  const surface = mountCanvas(document.createElement("div"), "still", look.definition, void 0);
-  const ctx = pen(size, size);
-  const css = size / (window.devicePixelRatio || 1);
-  paintCanvas(surface, liveFrame(look.definition, { color: look.color, size: css, state: "idle", mood: "neutral", reducedMotion: true }), css, look.color, "#151515", emojiMaterial(look.emoji, "idle"));
-  ctx.drawImage(surface.canvas, surface.left, surface.top);
-  releaseCanvas(surface);
-  return ctx.canvas;
-}
 
 // plugin/src/gallery.json
 var gallery_default = [
@@ -7354,11 +7345,106 @@ var gallery_default = [
   }
 ];
 
+// plugin/src/picture.js
+var FPS = 10;
+var numbers = (svg) => (svg.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+function loopSeconds(definition) {
+  const at = (time) => numbers(renderAvatarSvg(definition, { state: "idle", mood: "neutral", time }));
+  const first = at(0);
+  let best = { seconds: 2.5, off: Infinity };
+  for (let frames = 2 * FPS; frames <= 3.2 * FPS; frames++) {
+    const pose = at(frames / FPS);
+    if (pose.length !== first.length) continue;
+    const off = pose.reduce((sum, v, i) => sum + Math.abs(v - first[i]), 0);
+    if (off < best.off) best = { seconds: frames / FPS, off };
+  }
+  return best.seconds;
+}
+var u24 = (n) => [n & 255, n >> 8 & 255, n >> 16 & 255];
+var ascii = (s) => Array.from(s, (c) => c.charCodeAt(0));
+function chunk(name, ...parts) {
+  const size = parts.reduce((n, p) => n + p.length, 0);
+  return [Uint8Array.from([...ascii(name), ...u24(size), size >>> 24]), ...parts, new Uint8Array(size % 2)];
+}
+var join = (parts) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+};
+function imageChunks(file) {
+  const view = new DataView(file.buffer, file.byteOffset, file.length);
+  const out = [];
+  for (let at = 12; at + 8 <= file.length; ) {
+    const name = String.fromCharCode(...file.subarray(at, at + 4));
+    const end = at + 8 + view.getUint32(at + 4, true);
+    if (name === "ALPH" || name === "VP8 " || name === "VP8L") out.push(file.subarray(at, end + (end - at) % 2));
+    at = end + (end - at) % 2;
+  }
+  return out;
+}
+function animate(files, size, ms) {
+  const box = [...u24(size - 1), ...u24(size - 1)];
+  const body = join([
+    Uint8Array.from(ascii("WEBP")),
+    ...chunk("VP8X", Uint8Array.from([18, 0, 0, 0, ...box])),
+    // animated, with transparency
+    ...chunk("ANIM", new Uint8Array(6)),
+    // forever
+    ...files.flatMap((file) => chunk("ANMF", Uint8Array.from([0, 0, 0, 0, 0, 0, ...box, ...u24(ms), 2]), ...imageChunks(file)))
+    // each replaces the last
+  ]);
+  return join([Uint8Array.from([...ascii("RIFF"), ...u24(body.length), body.length >>> 24]), body]);
+}
+var bytesOf2 = (url) => Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+async function pictureOf(look, { material, size, backdrop }) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const pen2 = canvas.getContext("2d", { willReadFrequently: true });
+  const css = size / (window.devicePixelRatio || 1);
+  const surface = mountCanvas(document.createElement("div"), "picture", look.definition, void 0);
+  const draw = (time, type) => {
+    const frame2 = liveFrame(look.definition, { color: look.color, eyeColor: look.eyeColor, size: css, state: "idle", mood: "neutral", time, reducedMotion: time === null });
+    paintCanvas(surface, frame2, css, look.color, look.eyeColor, material);
+    pen2.setTransform(1, 0, 0, 1, 0, 0);
+    pen2.clearRect(0, 0, size, size);
+    if (backdrop) {
+      pen2.fillStyle = backdrop;
+      pen2.fillRect(0, 0, size, size);
+      pen2.setTransform(0.84, 0, 0, 0.84, size * 0.08, size * 0.08);
+    }
+    pen2.drawImage(surface.canvas, surface.left, surface.top);
+    return canvas.toDataURL(type, 0.65);
+  };
+  try {
+    const still = draw(null, "image/webp");
+    if (!still.startsWith("data:image/webp")) return still;
+    const frames = Math.round(loopSeconds(look.definition) * FPS);
+    const files = [];
+    for (let i = 0; i < frames; i++) {
+      files.push(bytesOf2(draw(i / FPS, "image/webp")));
+      if (i % 8 === 7) await new Promise((done) => setTimeout(done));
+    }
+    const file = animate(files, size, Math.round(1e3 / FPS));
+    let bin = "";
+    for (let i = 0; i < file.length; i += 8192) bin += String.fromCharCode(...file.subarray(i, i + 8192));
+    const moving = `data:image/webp;base64,${btoa(bin)}`;
+    const check = new Image();
+    check.src = moving;
+    return await check.decode().then(() => moving, () => still);
+  } finally {
+    releaseCanvas(surface);
+  }
+}
+
 // plugin/src/customize.js
 var FINISHES = { fluffy, glass };
 var materialOf = (look, state) => look.material === "emoji" ? emojiMaterial(look.emoji, state) : FINISHES[look.material] ?? "flat";
 var SWATCHES = ["#f2384b", "#ff6a1a", "#f8a01c", "#1fbf68", "#14b3a5", "#1f7cf2", "#8b5cf6", "#ec4899", "#a8693f", "#7a7a7a", "#f4f4f4"];
-var PICTURE_PX = 256;
+var PICTURE_PX = 192;
 var customizeCss = `
 .hac-agents{display:flex;flex-wrap:wrap;gap:2px;padding:2px 10px 8px;flex:none}
 .hac-agent{flex:none;width:44px;height:44px;padding:6px;border:0;border-radius:12px;background:none;cursor:pointer}
@@ -7398,24 +7484,9 @@ var customizeCss = `
 `;
 var svgUrl = (definition, color, size) => `data:image/svg+xml,${encodeURIComponent(renderAvatarSvg(definition, { color, eyeColor: eyeColorFor(color), size, state: "idle", mood: "neutral" }))}`;
 var sameLook = (a, b) => !!a && !!b && a.definition.body.path === b.definition.body.path && a.color === b.color && a.material === b.material && a.emoji?.char === b.emoji?.char && a.emoji?.eyes === b.emoji?.eyes;
-async function pictureOf(look, backdrop) {
-  let img;
-  if (look.material === "emoji") img = emojiPicture(look, PICTURE_PX);
-  else {
-    img = new Image();
-    img.src = svgUrl(look.definition, look.color, PICTURE_PX);
-    await img.decode();
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = PICTURE_PX;
-  const pen2 = canvas.getContext("2d");
-  if (backdrop) {
-    pen2.fillStyle = `color-mix(in srgb, ${look.color} 22%, ${eyeColorFor(look.color) === "#151515" ? "#14141c" : "#ffffff"})`;
-    pen2.fillRect(0, 0, PICTURE_PX, PICTURE_PX);
-  }
-  const inset = backdrop ? PICTURE_PX * 0.08 : 0;
-  pen2.drawImage(img, inset, inset, PICTURE_PX - 2 * inset, PICTURE_PX - 2 * inset);
-  return writeLook(canvas.toDataURL("image/webp", 0.9), look);
+async function savedPicture(look, backdrop) {
+  const disc = backdrop ? `color-mix(in srgb, ${look.color} 22%, ${eyeColorFor(look.color) === "#151515" ? "#14141c" : "#ffffff"})` : null;
+  return writeLook(await pictureOf(look, { material: materialOf(look), size: PICTURE_PX, backdrop: disc }), look);
 }
 var pictureNow = async (name) => {
   const asset = await host.request("profiles.get_asset", { name, asset: "avatar" });
@@ -7550,7 +7621,7 @@ function Customize({ agent, onBack, onWear, Face: Face2, backdrop }) {
   const save = () => run(async () => {
     const before = await pictureNow(name);
     const next = { agent: name, definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: look.material, ...look.emoji && { emoji: look.emoji } };
-    await store(name, await pictureOf(next, backdrop), onWear);
+    await store(name, await savedPicture(next, backdrop), onWear);
     setUndo({ image: before, saved });
     setSaved(next);
   });
@@ -8023,6 +8094,7 @@ function Roster({ storage }) {
   useEffect2(() => {
     if (!kit.land || $landed.get() || !full.data) return;
     $landed.set(true);
+    if (host2.state.viewport.get().width < 1024) return;
     if (!focused) {
       const agent2 = full.data.find((a) => a.name === current);
       if (agent2?.chat && /^#?\/?$/.test(location.hash)) openMain(agent2);

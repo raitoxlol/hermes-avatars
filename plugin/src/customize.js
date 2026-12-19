@@ -11,16 +11,17 @@ import { fluffy } from '../../vendor/open-bot-avatar/src/dom/materials/fluffy.ts
 import { glass } from '../../vendor/open-bot-avatar/src/dom/materials/glass.ts'
 import { renderAvatarSvg } from '../../vendor/open-bot-avatar/src/index.ts'
 import { PACKS } from './emoji-packs.js'
-import { emojiIn, emojiMaterial, emojiPicture, traceEmoji } from './emoji.js'
+import { emojiIn, emojiMaterial, traceEmoji } from './emoji.js'
 import gallery from './gallery.json'
 import { eyeColorFor, readLook, writeLook } from './look.js'
+import { pictureOf } from './picture.js'
 
 const FINISHES = { fluffy, glass }
 /** @param {object} look @param {string} [state] what the agent is doing: emoji faces change expression with it */
 export const materialOf = (look, state) => (look.material === 'emoji' ? emojiMaterial(look.emoji, state) : FINISHES[look.material] ?? 'flat')
 
 const SWATCHES = ['#f2384b', '#ff6a1a', '#f8a01c', '#1fbf68', '#14b3a5', '#1f7cf2', '#8b5cf6', '#ec4899', '#a8693f', '#7a7a7a', '#f4f4f4']
-const PICTURE_PX = 256
+const PICTURE_PX = 192
 
 export const customizeCss = `
 .hac-agents{display:flex;flex-wrap:wrap;gap:2px;padding:2px 10px 8px;flex:none}
@@ -65,25 +66,10 @@ const svgUrl = (definition, color, size) =>
 
 const sameLook = (a, b) => !!a && !!b && a.definition.body.path === b.definition.body.path && a.color === b.color && a.material === b.material && a.emoji?.char === b.emoji?.char && a.emoji?.eyes === b.emoji?.eyes
 
-/** The still picture for places that cannot draw live. It shows the flat finish, on a soft disc if asked. */
-async function pictureOf(look, backdrop) {
-  let img
-  if (look.material === 'emoji') img = emojiPicture(look, PICTURE_PX)
-  else {
-    img = new Image()
-    img.src = svgUrl(look.definition, look.color, PICTURE_PX)
-    await img.decode()
-  }
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = PICTURE_PX
-  const pen = canvas.getContext('2d')
-  if (backdrop) {
-    pen.fillStyle = `color-mix(in srgb, ${look.color} 22%, ${eyeColorFor(look.color) === '#151515' ? '#14141c' : '#ffffff'})`
-    pen.fillRect(0, 0, PICTURE_PX, PICTURE_PX)
-  }
-  const inset = backdrop ? PICTURE_PX * 0.08 : 0 // the disc crops the corners
-  pen.drawImage(img, inset, inset, PICTURE_PX - 2 * inset, PICTURE_PX - 2 * inset)
-  return writeLook(canvas.toDataURL('image/webp', 0.9), look) // Safari answers with PNG, which is fine too
+/** What is saved as the agent's picture: the look in motion, on a soft disc if asked, with the look itself inside. */
+async function savedPicture(look, backdrop) {
+  const disc = backdrop ? `color-mix(in srgb, ${look.color} 22%, ${eyeColorFor(look.color) === '#151515' ? '#14141c' : '#ffffff'})` : null
+  return writeLook(await pictureOf(look, { material: materialOf(look), size: PICTURE_PX, backdrop: disc }), look)
 }
 
 const pictureNow = async name => {
@@ -233,7 +219,7 @@ export function Customize({ agent, onBack, onWear, Face, backdrop }) {
     run(async () => {
       const before = await pictureNow(name)
       const next = { agent: name, definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: look.material, ...(look.emoji && { emoji: look.emoji }) }
-      await store(name, await pictureOf(next, backdrop), onWear)
+      await store(name, await savedPicture(next, backdrop), onWear)
       setUndo({ image: before, saved })
       setSaved(next)
     })

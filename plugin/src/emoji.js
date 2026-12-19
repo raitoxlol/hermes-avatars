@@ -4,9 +4,8 @@
  * cut-out that turns with the body. The glyph always comes from the device's own emoji font; a look only stores the
  * characters and where they sit.
  */
-import { mountCanvas, paintCanvas, releaseCanvas } from '../../vendor/open-bot-avatar/src/dom/paint.ts'
 import { paintEye } from '../../vendor/open-bot-avatar/src/dom/eye.ts'
-import { liveFrame, projectPoint } from '../../vendor/open-bot-avatar/src/render.ts'
+import { projectPoint } from '../../vendor/open-bot-avatar/src/render.ts'
 import { validateAvatar } from '../../vendor/open-bot-avatar/src/validate.ts'
 import { FACE_ROOM_TARGET, faceRoom } from '../../vendor/open-bot-avatar/src/volume.ts'
 import { isEmoji } from './look.js'
@@ -414,15 +413,4 @@ export function emojiMaterial(emoji, state) {
     materials.set(key, material)
   }
   return material
-}
-
-/** One still picture of a look's emoji, `size` pixels square. */
-export function emojiPicture(look, size) {
-  const surface = mountCanvas(document.createElement('div'), 'still', look.definition, undefined)
-  const ctx = pen(size, size)
-  const css = size / (window.devicePixelRatio || 1)
-  paintCanvas(surface, liveFrame(look.definition, { color: look.color, size: css, state: 'idle', mood: 'neutral', reducedMotion: true }), css, look.color, '#151515', emojiMaterial(look.emoji, 'idle'))
-  ctx.drawImage(surface.canvas, surface.left, surface.top)
-  releaseCanvas(surface)
-  return ctx.canvas
 }

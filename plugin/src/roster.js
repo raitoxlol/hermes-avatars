@@ -434,6 +434,7 @@ export function Roster({ storage }) {
   useEffect(() => {
     if (!kit.land || $landed.get() || !full.data) return
     $landed.set(true)
+    if (host.state.viewport.get().width < 1024) return // the list is a drawer here, just opened by hand: opening a chat would close it
     if (!focused) {
       const agent = full.data.find(a => a.name === current)
       if (agent?.chat && /^#?\/?$/.test(location.hash)) openMain(agent)
