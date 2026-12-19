@@ -8,8 +8,9 @@ import { atom, host, ListRow, SegmentedControl, setPortalAgentAvatar, ToggleRow,
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 import { mountAvatar } from '../../vendor/open-bot-avatar/src/dom/index.ts'
-import { Customize, customizeCss, materialOf } from './customize.js'
+import { customizeCss, materialOf } from './customize.js'
 import { readLook } from './look.js'
+import { followBusy, live, norm, onState, readEvent, setState, stopTimers } from './states.js'
 import { chooseSound } from '../../src/sound.mjs'
 
 const TAG = '[hermes-avatar]'
@@ -18,7 +19,6 @@ const PHOTO = 'img.portal-agent-orb-photo'
 const MAX_LIVE = matchMedia('(pointer: coarse)').matches ? 6 : 24
 /** Smaller orbs (sidebar dots) keep the WebP: a canvas loop per 16px dot is not worth it. */
 const MIN_LIVE_PX = 14
-const DONE_HOLD_MS = 6000
 
 /** Marks an orb whose avatar has no backdrop: Hermes' own white disc, rim and round crop come off. */
 const BARE = 'data-hermes-avatar-bare'
@@ -46,14 +46,12 @@ function lookup(src) {
   return known.get(fp)
 }
 
-const wear = (agentId, image) => worn.set(agentId, image ? lookup(image) : null)
+export const wear = (agentId, image) => worn.set(agentId, image ? lookup(image) : null)
 
 function identify(img) {
   const who = lookup(img.getAttribute('src'))
   return who && (worn.get(who.agentId) ?? who)
 }
-
-const norm = name => (String(name ?? '').trim() || 'default').toLowerCase()
 
 // ---- sound -----------------------------------------------------------------------------------
 
@@ -103,63 +101,6 @@ function playCue(agentId, why, prefs) {
   }
   if (ctx.state === 'running') start()
   else ctx.resume().then(start, err => console.warn(`${TAG} audio blocked:`, err))
-}
-
-// ---- state from the gateway stream ----------------------------------------------------------
-
-/** agentId → { state, mood } */
-const live = new Map()
-const sessionOwner = new Map()
-const doneTimers = new Map()
-
-function agentForEvent(event) {
-  const sid = event.session_id
-  const focusedId = host.state.focusedSessionId.get()
-  if (sid && sid === focusedId) {
-    const owner = norm(host.state.profile.get())
-    sessionOwner.set(sid, owner)
-    return owner
-  }
-  if (sid && sessionOwner.has(sid)) return sessionOwner.get(sid)
-  if (event.profile) return norm(event.profile)
-  return sid ? null : norm(host.state.profile.get())
-}
-
-const STATE_FOR = {
-  'message.start': 'thinking',
-  'thinking.delta': 'thinking',
-  'reasoning.delta': 'thinking',
-  'message.delta': 'thinking',
-  'tool.start': 'working',
-  'tool.generating': 'working',
-  'tool.progress': 'working',
-  'tool.complete': 'thinking',
-  'approval.request': 'blocked',
-  'sudo.request': 'blocked',
-  'secret.request': 'blocked',
-  'clarify.request': 'waiting',
-  'approval.settled': 'thinking',
-  'approval.cancelled': 'thinking',
-  'clarify.settled': 'thinking',
-  'message.complete': 'done',
-  'turn.error': 'idle',
-  error: 'idle'
-}
-
-function setState(agentId, state, mood = 'neutral', why = '') {
-  const prev = live.get(agentId)
-  if (prev && prev.state === state && prev.mood === mood) return
-  live.set(agentId, { state, mood })
-  clearTimeout(doneTimers.get(agentId))
-  if (state === 'done') {
-    doneTimers.set(agentId, setTimeout(() => setState(agentId, 'idle', 'neutral', 'done-hold'), DONE_HOLD_MS))
-  }
-  console.debug(`${TAG} ${agentId}: ${prev?.state ?? 'idle'} → ${state}${why ? ` (${why})` : ''}`)
-  document.dispatchEvent(new CustomEvent('hermes-avatar:state', { detail: { agent: agentId, state, mood, why } }))
-  for (const m of mounts.values()) {
-    if (m.agentId !== agentId) continue
-    m.avatar.update({ state, mood })
-  }
 }
 
 // ---- mounting over the orb photo ------------------------------------------------------------
@@ -306,30 +247,19 @@ export function registerAvatars(ctx) {
   ctx.onEvent('*', event => {
     recent.push({ type: event.type, sid: event.session_id ?? null, profile: event.profile ?? null, replayed: !!event.replayed, status: event.payload?.status })
     if (recent.length > 80) recent.shift()
-    let next = STATE_FOR[event.type]
-    if (!next || event.replayed) return
-    // A turn that ends in error/failed/interrupted still emits message.complete: not a happy "done".
-    const status = event.payload?.status ?? event.status
-    if (event.type === 'message.complete' && status && status !== 'complete') next = 'idle'
-    const agentId = agentForEvent(event)
-    if (!agentId) return
-    if (promptHeld.has(agentId) && next !== 'done' && next !== 'idle') return
-    if (event.type === 'message.start') playCue(agentId, 'reply', prefs)
-    setState(agentId, next, next === 'done' ? 'happy' : 'neutral', event.type)
+    const now = readEvent(event)
+    if (!now || (promptHeld.has(now.agentId) && now.state !== 'done' && now.state !== 'idle')) return
+    if (event.type === 'message.start') playCue(now.agentId, 'reply', prefs)
+    setState(now.agentId, now.state, now.mood, event.type)
   })
 
-  // Busy flag as a backstop: a turn that ends without message.complete (stop, error) goes idle.
-  const unBusy = host.state.busy.subscribe?.(busy => {
-    const agentId = norm(host.state.profile.get())
-    const cur = live.get(agentId)?.state ?? 'idle'
-    if (busy && cur === 'idle') setState(agentId, 'thinking', 'neutral', 'busy')
-    if (!busy && (cur === 'thinking' || cur === 'working')) setState(agentId, 'idle', 'neutral', 'not busy')
+  const unBusy = followBusy()
+  const unState = onState((agentId, now) => {
+    for (const m of mounts.values()) if (m.agentId === agentId) m.avatar.update(now)
   })
 
   // Debug/automation door (tests, screenshots): window.__hermesAvatar.
   window.__hermesAvatar = {
-    /** The Customize panel, shown by the sidebar. */
-    Customize: props => jsx(Customize, { ...props, onWear: wear }),
     refreshPictures,
     mounts: () => [...mounts.values()].map(m => ({ agent: m.agentId, state: live.get(m.agentId)?.state ?? 'idle' })),
     state: id => live.get(id) ?? { state: 'idle', mood: 'neutral' },
@@ -346,7 +276,8 @@ export function registerAvatars(ctx) {
     unBusy?.()
     unGateway()
     for (const img of [...mounts.keys()]) unmount(img)
-    doneTimers.forEach(t => clearTimeout(t))
+    stopTimers()
+    unState()
     delete window.__hermesAvatar
     audio?.close?.()
     audio = null

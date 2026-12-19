@@ -1,0 +1,13 @@
+name: hermes-avatars
+version: 1.0.0
+description: "A live animated face for every agent, in a messenger-style list. 43 characters, any color, three finishes."
+author: raitoxlol
+license: MIT
+homepage: https://github.com/raitoxlol/hermes-avatars
+requires_hermes: ">=1.0.7"
+tags: [desktop, avatars, agents]
+provides_tools: []
+provides_hooks: []
+capabilities: []
+requires_env: []
+python_dependencies: []

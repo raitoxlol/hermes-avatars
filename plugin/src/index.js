@@ -1,4 +1,5 @@
-import { registerAvatars } from './avatars.js'
+// The full edition: live faces everywhere in Hermes, and the agent list in place of the chat list.
+import { registerAvatars, wear } from './avatars.js'
 import { registerSidebar } from './sidebar.js'
 
 export default {
@@ -8,6 +9,6 @@ export default {
   defaultEnabled: true,
   register(ctx) {
     registerAvatars(ctx)
-    registerSidebar(ctx)
+    registerSidebar(ctx, wear)
   }
 }

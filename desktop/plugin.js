@@ -1,7 +1,7 @@
 /* Hermes Avatar Engine, built from plugin/src. Includes open-bot-avatar (MIT, Dominik Scholz): https://github.com/DominikScholz/open-bot-avatar */
 
 // plugin/src/avatars.js
-import { atom, host as host2, ListRow, SegmentedControl as SegmentedControl2, setPortalAgentAvatar as setPortalAgentAvatar2, ToggleRow, useValue as useValue2 } from "@hermes/plugin-sdk";
+import { atom, host as host3, ListRow, SegmentedControl as SegmentedControl2, setPortalAgentAvatar as setPortalAgentAvatar2, ToggleRow, useValue as useValue2 } from "@hermes/plugin-sdk";
 import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
 
 // vendor/open-bot-avatar/src/follow.ts
@@ -2638,19 +2638,19 @@ function buildVolume(def, volume = 1, body = analyzeBody(def.body.path)) {
       eyePart = i;
     }
   });
-  const host4 = parts[eyePart];
+  const host6 = parts[eyePart];
   const w = EYE_W * eyeScale / 2 + GAZE_X * eyeScale, hh = EYE_H * eyeScale / 2 + GAZE_Y * eyeScale;
   const eyeZ = centers.map(([x, y]) => {
     let top = 0;
-    for (const fx of [-1, -0.5, 0, 0.5, 1]) for (const fy of [-1, -0.5, 0, 0.5, 1]) top = Math.max(top, host4 ? host4.height(x + fx * w, y + fy * hh) : 0);
+    for (const fx of [-1, -0.5, 0, 0.5, 1]) for (const fy of [-1, -0.5, 0, 0.5, 1]) top = Math.max(top, host6 ? host6.height(x + fx * w, y + fy * hh) : 0);
     return top;
   });
   const eyePlanes = centers.map(([x, y]) => {
-    if (!host4) return { x, y, z: 0, dzdx: 0, dzdy: 0 };
+    if (!host6) return { x, y, z: 0, dzdx: 0, dzdy: 0 };
     const e = 0.75;
-    const dzdx = (host4.height(x + e, y) - host4.height(x - e, y)) / (2 * e);
-    const dzdy = (host4.height(x, y + e) - host4.height(x, y - e)) / (2 * e);
-    return { x, y, z: host4.height(x, y), dzdx, dzdy };
+    const dzdx = (host6.height(x + e, y) - host6.height(x - e, y)) / (2 * e);
+    const dzdy = (host6.height(x, y + e) - host6.height(x, y - e)) / (2 * e);
+    return { x, y, z: host6.height(x, y), dzdx, dzdy };
   });
   return { parts, bounds: body.bounds, eyePart, eyeZ, eyeScale, eyePlanes };
 }
@@ -3923,7 +3923,7 @@ var SMALL_FPS = 30;
 var MAX_FPS = 60;
 var VIEW_MARGIN = 100;
 var materialStillAt = -1;
-function mountAvatar(host4, initial) {
+function mountAvatar(host6, initial) {
   let opts = { ...initial };
   const animator = createAnimator();
   let rect = null;
@@ -3933,7 +3933,7 @@ function mountAvatar(host4, initial) {
   let failed = false;
   let dirty = true;
   let releasePointer = null;
-  let size = host4.clientWidth;
+  let size = host6.clientWidth;
   const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(([entry]) => {
     const next = entry.contentRect.width;
     if (next === size) return;
@@ -3952,19 +3952,19 @@ function mountAvatar(host4, initial) {
     },
     { rootMargin: `${VIEW_MARGIN}px` }
   );
-  if (getComputedStyle(host4).position === "static") host4.style.position = "relative";
+  if (getComputedStyle(host6).position === "static") host6.style.position = "relative";
   const syncHost = () => {
-    host4.style.color = opts.color ?? DEFAULT_COLOR;
-    host4.style.setProperty("--avatar-ink", opts.eyeColor ?? DEFAULT_EYE_COLOR);
+    host6.style.color = opts.color ?? DEFAULT_COLOR;
+    host6.style.setProperty("--avatar-ink", opts.eyeColor ?? DEFAULT_EYE_COLOR);
     const decorative = opts.label === "";
     if (decorative) {
-      host4.removeAttribute("role");
-      host4.removeAttribute("aria-label");
-      host4.setAttribute("aria-hidden", "true");
+      host6.removeAttribute("role");
+      host6.removeAttribute("aria-label");
+      host6.setAttribute("aria-hidden", "true");
     } else {
-      host4.setAttribute("role", "img");
-      host4.setAttribute("aria-label", opts.label ?? opts.definition?.name ?? "Avatar");
-      host4.removeAttribute("aria-hidden");
+      host6.setAttribute("role", "img");
+      host6.setAttribute("aria-label", opts.label ?? opts.definition?.name ?? "Avatar");
+      host6.removeAttribute("aria-hidden");
     }
     const wantsPointer = !!opts.followPointer && !opts.still;
     if (wantsPointer && !releasePointer) releasePointer = trackPointer();
@@ -3975,7 +3975,7 @@ function mountAvatar(host4, initial) {
   };
   const clear = () => {
     if (surface) releaseCanvas(surface);
-    host4.textContent = "";
+    host6.textContent = "";
     scene = null;
     surface = null;
     lastStill = "";
@@ -3987,14 +3987,14 @@ function mountAvatar(host4, initial) {
   const ensureSurface = (p) => {
     if (scene || lastStill) clear();
     const key = `${geometryKey(p.definition)}|${p.depth}`;
-    if (!surface || surface.key !== key || !host4.contains(surface.canvas)) {
+    if (!surface || surface.key !== key || !host6.contains(surface.canvas)) {
       if (surface) releaseCanvas(surface);
-      surface = mountCanvas(host4, key, p.definition, p.depth);
+      surface = mountCanvas(host6, key, p.definition, p.depth);
     }
     return surface;
   };
   const resolveColors = (p, fallbackFill, fallbackInk) => {
-    const css2 = isHex(p.color) && isHex(p.eyeColor) ? null : getComputedStyle(host4);
+    const css2 = isHex(p.color) && isHex(p.eyeColor) ? null : getComputedStyle(host6);
     return {
       fill: css2 && !isHex(p.color) ? css2.color || fallbackFill : fallbackFill,
       ink: css2 && !isHex(p.eyeColor) ? css2.getPropertyValue("--avatar-ink").trim() || fallbackInk : fallbackInk
@@ -4032,7 +4032,7 @@ function mountAvatar(host4, initial) {
         if (scene || surface) clear();
         const svg = renderAvatarSvg(p.definition, options2);
         if (svg !== lastStill) {
-          host4.innerHTML = svg;
+          host6.innerHTML = svg;
           lastStill = svg;
         }
         failed = false;
@@ -4066,8 +4066,8 @@ function mountAvatar(host4, initial) {
       }
       if (surface) clear();
       const frame2 = sceneFrame(p.definition, { ...options, color: p.color });
-      if (!scene || scene.key !== frame2.scene || scene.geometry !== geometryKey(p.definition) || !host4.contains(scene.view)) {
-        scene = mountScene(host4, p.definition, p.depth);
+      if (!scene || scene.key !== frame2.scene || scene.geometry !== geometryKey(p.definition) || !host6.contains(scene.view)) {
+        scene = mountScene(host6, p.definition, p.depth);
       }
       apply(scene, frame2);
       calmFrame = isCalmState && frame2.back === "" && frame2.front === "";
@@ -4085,7 +4085,7 @@ function mountAvatar(host4, initial) {
   syncHost();
   const frames = subscribeMountFrames({
     measure: () => {
-      rect = currentPointer() && visible && opts.followPointer && !opts.still && !opts.holdGaze && !opts.lookAt ? host4.getBoundingClientRect() : null;
+      rect = currentPointer() && visible && opts.followPointer && !opts.still && !opts.holdGaze && !opts.lookAt ? host6.getBoundingClientRect() : null;
     },
     draw: (time, pointer2) => {
       const materialStale = !!opts.still && size > 0 && canvasMaterial() && stillEpoch !== currentMaterialEpoch();
@@ -4105,8 +4105,8 @@ function mountAvatar(host4, initial) {
     if (opts.still || !visible) return true;
     return !failed && !(opts.followPointer && !opts.holdGaze && !opts.lookAt) && isHex(opts.color) && isHex(opts.eyeColor) && typeof opts.state !== "object";
   });
-  resize?.observe(host4);
-  intersect?.observe(host4);
+  resize?.observe(host6);
+  intersect?.observe(host6);
   return {
     update(next) {
       opts = { ...opts, ...next };
@@ -4126,7 +4126,7 @@ function mountAvatar(host4, initial) {
 }
 
 // plugin/src/customize.js
-import { AgentOrb, Codicon, defaultAgentDisplayName, host, SegmentedControl, setPortalAgentAvatar, useQuery, useValue } from "@hermes/plugin-sdk";
+import { Codicon, defaultAgentDisplayName, host, SegmentedControl, setPortalAgentAvatar, useQuery, useValue } from "@hermes/plugin-sdk";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { jsx, jsxs } from "react/jsx-runtime";
 
@@ -6945,13 +6945,19 @@ var customizeCss = `
 `;
 var svgUrl = (definition, color, size) => `data:image/svg+xml,${encodeURIComponent(renderAvatarSvg(definition, { color, eyeColor: eyeColorFor(color), size, state: "idle", mood: "neutral" }))}`;
 var sameLook = (a, b) => !!a && !!b && a.definition.body.path === b.definition.body.path && a.color === b.color && a.material === b.material;
-async function pictureOf(look) {
+async function pictureOf(look, backdrop) {
   const img = new Image();
   img.src = svgUrl(look.definition, look.color, PICTURE_PX);
   await img.decode();
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = PICTURE_PX;
-  canvas.getContext("2d").drawImage(img, 0, 0, PICTURE_PX, PICTURE_PX);
+  const pen = canvas.getContext("2d");
+  if (backdrop) {
+    pen.fillStyle = `color-mix(in srgb, ${look.color} 22%, ${eyeColorFor(look.color) === "#151515" ? "#14141c" : "#ffffff"})`;
+    pen.fillRect(0, 0, PICTURE_PX, PICTURE_PX);
+  }
+  const inset = backdrop ? PICTURE_PX * 0.08 : 0;
+  pen.drawImage(img, inset, inset, PICTURE_PX - 2 * inset, PICTURE_PX - 2 * inset);
   return writeLook(canvas.toDataURL("image/webp", 0.9), look);
 }
 var pictureNow = async (name) => {
@@ -6997,7 +7003,7 @@ function Grid({ title, items, look, onPick }) {
   });
 }
 var withThumb = (x) => ({ ...x, url: svgUrl(x.definition, x.color, 64) });
-function Customize({ agent, onBack, onWear }) {
+function Customize({ agent, onBack, onWear, Face: Face2, backdrop }) {
   const connection = useValue(host.state.connectionId);
   const [name, setName] = useState(agent);
   const [saved, setSaved] = useState(null);
@@ -7044,7 +7050,7 @@ function Customize({ agent, onBack, onWear }) {
   const save = () => run(async () => {
     const before = await pictureNow(name);
     const next = { agent: name, definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: look.material };
-    await store(name, await pictureOf(next), onWear);
+    await store(name, await pictureOf(next, backdrop), onWear);
     setUndo({ image: before, saved });
     setSaved(next);
   });
@@ -7080,7 +7086,7 @@ function Customize({ agent, onBack, onWear }) {
             "aria-pressed": a.name === name,
             disabled: busy,
             onClick: () => setName(a.name),
-            children: jsx("span", { children: jsx(AgentOrb, { profile: a.name, connectionId: connection, size: 32 }) })
+            children: jsx("span", { children: jsx(Face2, { name: a.name, size: 32 }) })
           }, a.name)
         )
       }),
@@ -7124,6 +7130,78 @@ function Customize({ agent, onBack, onWear }) {
     ]
   });
 }
+
+// plugin/src/states.js
+import { host as host2 } from "@hermes/plugin-sdk";
+var DONE_HOLD_MS = 6e3;
+var norm = (name) => (String(name ?? "").trim() || "default").toLowerCase();
+var live = /* @__PURE__ */ new Map();
+var listeners = /* @__PURE__ */ new Set();
+var sessionOwner = /* @__PURE__ */ new Map();
+var doneTimers = /* @__PURE__ */ new Map();
+function agentForEvent(event) {
+  const sid = event.session_id;
+  const focusedId = host2.state.focusedSessionId.get();
+  if (sid && sid === focusedId) {
+    const owner = norm(host2.state.profile.get());
+    sessionOwner.set(sid, owner);
+    return owner;
+  }
+  if (sid && sessionOwner.has(sid)) return sessionOwner.get(sid);
+  if (event.profile) return norm(event.profile);
+  return sid ? null : norm(host2.state.profile.get());
+}
+var STATE_FOR = {
+  "message.start": "thinking",
+  "thinking.delta": "thinking",
+  "reasoning.delta": "thinking",
+  "message.delta": "thinking",
+  "tool.start": "working",
+  "tool.generating": "working",
+  "tool.progress": "working",
+  "tool.complete": "thinking",
+  "approval.request": "blocked",
+  "sudo.request": "blocked",
+  "secret.request": "blocked",
+  "clarify.request": "waiting",
+  "approval.settled": "thinking",
+  "approval.cancelled": "thinking",
+  "clarify.settled": "thinking",
+  "message.complete": "done",
+  "turn.error": "idle",
+  error: "idle"
+};
+function setState(agentId, state, mood = "neutral", why = "") {
+  const prev = live.get(agentId);
+  if (prev && prev.state === state && prev.mood === mood) return;
+  live.set(agentId, { state, mood });
+  clearTimeout(doneTimers.get(agentId));
+  if (state === "done") {
+    doneTimers.set(agentId, setTimeout(() => setState(agentId, "idle", "neutral", "done-hold"), DONE_HOLD_MS));
+  }
+  console.debug(`[hermes-avatar] ${agentId}: ${prev?.state ?? "idle"} \u2192 ${state}${why ? ` (${why})` : ""}`);
+  document.dispatchEvent(new CustomEvent("hermes-avatar:state", { detail: { agent: agentId, state, mood, why } }));
+  listeners.forEach((fn) => fn(agentId, { state, mood }));
+}
+function onState(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+function readEvent(event) {
+  let state = STATE_FOR[event.type];
+  if (!state || event.replayed) return null;
+  const status = event.payload?.status ?? event.status;
+  if (event.type === "message.complete" && status && status !== "complete") state = "idle";
+  const agentId = agentForEvent(event);
+  return agentId && { agentId, state, mood: state === "done" ? "happy" : "neutral" };
+}
+var followBusy = () => host2.state.busy.subscribe?.((busy) => {
+  const agentId = norm(host2.state.profile.get());
+  const cur = live.get(agentId)?.state ?? "idle";
+  if (busy && cur === "idle") setState(agentId, "thinking", "neutral", "busy");
+  if (!busy && (cur === "thinking" || cur === "working")) setState(agentId, "idle", "neutral", "not busy");
+});
+var stopTimers = () => doneTimers.forEach((t) => clearTimeout(t));
 
 // src/seed.mjs
 function hash32(text) {
@@ -7190,7 +7268,6 @@ var TAG = "[hermes-avatar]";
 var PHOTO = "img.portal-agent-orb-photo";
 var MAX_LIVE = matchMedia("(pointer: coarse)").matches ? 6 : 24;
 var MIN_LIVE_PX = 14;
-var DONE_HOLD_MS = 6e3;
 var BARE = "data-hermes-avatar-bare";
 var BARE_CSS = `.portal-agent-orb[${BARE}]{background:none!important;overflow:visible!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important}
 .portal-agent-orb[${BARE}]::after{content:none!important}
@@ -7213,7 +7290,6 @@ function identify(img) {
   const who = lookup(img.getAttribute("src"));
   return who && (worn.get(who.agentId) ?? who);
 }
-var norm = (name) => (String(name ?? "").trim() || "default").toLowerCase();
 var audio = null;
 function audioContext() {
   if (!audio) {
@@ -7256,56 +7332,6 @@ function playCue(agentId, why, prefs) {
   };
   if (ctx.state === "running") start();
   else ctx.resume().then(start, (err) => console.warn(`${TAG} audio blocked:`, err));
-}
-var live = /* @__PURE__ */ new Map();
-var sessionOwner = /* @__PURE__ */ new Map();
-var doneTimers = /* @__PURE__ */ new Map();
-function agentForEvent(event) {
-  const sid = event.session_id;
-  const focusedId = host2.state.focusedSessionId.get();
-  if (sid && sid === focusedId) {
-    const owner = norm(host2.state.profile.get());
-    sessionOwner.set(sid, owner);
-    return owner;
-  }
-  if (sid && sessionOwner.has(sid)) return sessionOwner.get(sid);
-  if (event.profile) return norm(event.profile);
-  return sid ? null : norm(host2.state.profile.get());
-}
-var STATE_FOR = {
-  "message.start": "thinking",
-  "thinking.delta": "thinking",
-  "reasoning.delta": "thinking",
-  "message.delta": "thinking",
-  "tool.start": "working",
-  "tool.generating": "working",
-  "tool.progress": "working",
-  "tool.complete": "thinking",
-  "approval.request": "blocked",
-  "sudo.request": "blocked",
-  "secret.request": "blocked",
-  "clarify.request": "waiting",
-  "approval.settled": "thinking",
-  "approval.cancelled": "thinking",
-  "clarify.settled": "thinking",
-  "message.complete": "done",
-  "turn.error": "idle",
-  error: "idle"
-};
-function setState(agentId, state, mood = "neutral", why = "") {
-  const prev = live.get(agentId);
-  if (prev && prev.state === state && prev.mood === mood) return;
-  live.set(agentId, { state, mood });
-  clearTimeout(doneTimers.get(agentId));
-  if (state === "done") {
-    doneTimers.set(agentId, setTimeout(() => setState(agentId, "idle", "neutral", "done-hold"), DONE_HOLD_MS));
-  }
-  console.debug(`${TAG} ${agentId}: ${prev?.state ?? "idle"} \u2192 ${state}${why ? ` (${why})` : ""}`);
-  document.dispatchEvent(new CustomEvent("hermes-avatar:state", { detail: { agent: agentId, state, mood, why } }));
-  for (const m of mounts.values()) {
-    if (m.agentId !== agentId) continue;
-    m.avatar.update({ state, mood });
-  }
 }
 var mounts = /* @__PURE__ */ new Map();
 function liveCount() {
@@ -7377,12 +7403,12 @@ function syncPromptState(agentId, busy) {
   }
 }
 async function refreshPictures() {
-  const connection = host2.state.connectionId.get();
-  const { profiles } = await host2.request("profiles.list", { include_sessions: false });
+  const connection = host3.state.connectionId.get();
+  const { profiles } = await host3.request("profiles.list", { include_sessions: false });
   for (const { name, has_avatar } of profiles) {
     if (!has_avatar) continue;
-    const asset = await host2.request("profiles.get_asset", { name, asset: "avatar" });
-    if (host2.state.connectionId.get() !== connection) return;
+    const asset = await host3.request("profiles.get_asset", { name, asset: "avatar" });
+    if (host3.state.connectionId.get() !== connection) return;
     if (!asset?.found) continue;
     wear(name, asset.data);
     setPortalAgentAvatar2(name, { image: asset.data }, connection);
@@ -7405,7 +7431,7 @@ function registerAvatars(ctx) {
     requestAnimationFrame(() => {
       queued = false;
       scan(prefs);
-      syncPromptState(norm(host2.state.profile.get()), host2.state.busy.get());
+      syncPromptState(norm(host3.state.profile.get()), host3.state.busy.get());
     });
   };
   const observer = new MutationObserver(schedule);
@@ -7414,34 +7440,25 @@ function registerAvatars(ctx) {
   schedule();
   let refreshed = false;
   const refreshOnce = () => {
-    if (refreshed || host2.state.gateway.get() !== "open") return;
+    if (refreshed || host3.state.gateway.get() !== "open") return;
     refreshed = true;
     refreshPictures().catch((err) => console.warn(`${TAG} could not refresh pictures:`, err));
   };
-  const unGateway = host2.state.gateway.subscribe(refreshOnce);
+  const unGateway = host3.state.gateway.subscribe(refreshOnce);
   const recent = [];
   ctx.onEvent("*", (event) => {
     recent.push({ type: event.type, sid: event.session_id ?? null, profile: event.profile ?? null, replayed: !!event.replayed, status: event.payload?.status });
     if (recent.length > 80) recent.shift();
-    let next = STATE_FOR[event.type];
-    if (!next || event.replayed) return;
-    const status = event.payload?.status ?? event.status;
-    if (event.type === "message.complete" && status && status !== "complete") next = "idle";
-    const agentId = agentForEvent(event);
-    if (!agentId) return;
-    if (promptHeld.has(agentId) && next !== "done" && next !== "idle") return;
-    if (event.type === "message.start") playCue(agentId, "reply", prefs);
-    setState(agentId, next, next === "done" ? "happy" : "neutral", event.type);
+    const now = readEvent(event);
+    if (!now || promptHeld.has(now.agentId) && now.state !== "done" && now.state !== "idle") return;
+    if (event.type === "message.start") playCue(now.agentId, "reply", prefs);
+    setState(now.agentId, now.state, now.mood, event.type);
   });
-  const unBusy = host2.state.busy.subscribe?.((busy) => {
-    const agentId = norm(host2.state.profile.get());
-    const cur = live.get(agentId)?.state ?? "idle";
-    if (busy && cur === "idle") setState(agentId, "thinking", "neutral", "busy");
-    if (!busy && (cur === "thinking" || cur === "working")) setState(agentId, "idle", "neutral", "not busy");
+  const unBusy = followBusy();
+  const unState = onState((agentId, now) => {
+    for (const m of mounts.values()) if (m.agentId === agentId) m.avatar.update(now);
   });
   window.__hermesAvatar = {
-    /** The Customize panel, shown by the sidebar. */
-    Customize: (props) => jsx2(Customize, { ...props, onWear: wear }),
     refreshPictures,
     mounts: () => [...mounts.values()].map((m) => ({ agent: m.agentId, state: live.get(m.agentId)?.state ?? "idle" })),
     state: (id) => live.get(id) ?? { state: "idle", mood: "neutral" },
@@ -7457,7 +7474,8 @@ function registerAvatars(ctx) {
     unBusy?.();
     unGateway();
     for (const img of [...mounts.keys()]) unmount(img);
-    doneTimers.forEach((t) => clearTimeout(t));
+    stopTimers();
+    unState();
     delete window.__hermesAvatar;
     audio?.close?.();
     audio = null;
@@ -7498,8 +7516,12 @@ function registerAvatars(ctx) {
 }
 
 // plugin/src/sidebar.js
+import { AgentOrb, atom as atom3, Codicon as Codicon3, host as host5, PALETTE_AREA, TITLEBAR_AREAS, useValue as useValue4 } from "@hermes/plugin-sdk";
+import { useEffect as useEffect3, useRef as useRef2, useState as useState3 } from "react";
+import { jsx as jsx4, jsxs as jsxs4 } from "react/jsx-runtime";
+
+// plugin/src/roster.js
 import {
-  AgentOrb as AgentOrb2,
   atom as atom2,
   Codicon as Codicon2,
   ConfirmDialog,
@@ -7509,26 +7531,19 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
   defaultAgentDisplayName as defaultAgentDisplayName2,
-  host as host3,
-  PALETTE_AREA,
-  TITLEBAR_AREAS,
+  host as host4,
   useQuery as useQuery2,
   useValue as useValue3
 } from "@hermes/plugin-sdk";
-import { useEffect as useEffect2, useMemo as useMemo2, useRef as useRef2, useState as useState2 } from "react";
+import { useEffect as useEffect2, useMemo as useMemo2, useState as useState2 } from "react";
 import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
-var SIDEBAR = '[data-tour="sessions-sidebar"]';
-var ON = "data-bot-list";
 var POLL_MS = 15e3;
 var HISTORY_LIMIT = 500;
 var AUTOMATED = /* @__PURE__ */ new Set(["acp", "cli", "codex-handoff", "codex-verify", "cron", "kanban", "oneshot", "subagent", "tool", "webhook"]);
-var css = `
-[${ON}]{position:relative}
-[${ON}]>:not(.bl-root){display:none!important}
+var rosterCss = `
 .bl-root{display:flex;flex-direction:column;height:100%;min-height:0;width:100%;color:var(--ui-text-primary)}
-.bl-head{display:flex;align-items:center;gap:4px;padding:14px 12px 8px 18px;-webkit-app-region:drag}
+.bl-head{display:flex;align-items:center;gap:4px;padding:14px 12px 8px 18px}
 .bl-head h2{flex:1;min-width:0;margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bl-head>*:not(h2){-webkit-app-region:no-drag}
 .bl-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:0;background:none;color:var(--ui-text-secondary);cursor:pointer;flex:none}
 .bl-icon:hover{background:var(--chrome-action-hover);color:var(--ui-text-primary)}
 .bl-search{margin:2px 12px 8px;height:34px;border-radius:10px;border:0;padding:0 12px;font:inherit;font-size:13px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;outline:none}
@@ -7583,36 +7598,22 @@ function shortAge(ms) {
   if (min < 10080) return `${Math.floor(min / 1440)}d`;
   return new Date(Date.now() - ms).toLocaleDateString(void 0, { month: "short", day: "numeric" });
 }
-var portal = (children, el) => ({ $$typeof: Symbol.for("react.portal"), key: null, children, containerInfo: el, implementation: null });
 var icon = (name, label, onClick, className = "bl-icon") => jsx3("button", { type: "button", className, "aria-label": label, title: label, onClick, children: jsx3(Codicon2, { name, size: "1rem" }) });
-var $enabled = atom2(true);
 var $customize = atom2(null);
 var NO_LAYOUT = { order: [], pinned: [], hidden: [] };
 var $layout = atom2({});
 var DRAG = "application/x-bot-list-agent";
 var dragging = null;
-var customizePanel = () => window.__hermesAvatar?.Customize;
+var kit = {};
 var $busy = atom2({});
 var $landed = atom2(false);
 var $seen = atom2(null);
-var report = (promise) => Promise.resolve(promise).catch((error) => host3.notifyError(error, "Could not open that chat"));
+var report = (promise) => Promise.resolve(promise).catch((error) => host4.notifyError(error, "Could not open that chat"));
 async function persistedChats(name, connection, limit) {
-  const route = (await host3.profileRoutes()).find((x) => x.profile === name && x.connectionId === connection);
-  const { sessions } = await host3.listPersistedSessions(route ?? null, { profile: route?.targetProfile ?? name, limit });
+  const route = (await host4.profileRoutes()).find((x) => x.profile === name && x.connectionId === connection);
+  const { sessions } = await host4.listPersistedSessions(route ?? null, { profile: route?.targetProfile ?? name, limit });
   const at = (x) => x.last_active || x.started_at || 0;
   return { cut: sessions.length >= limit, sources: new Map(sessions.map((x) => [x.id, x.source])), rows: sessions.filter((x) => x.message_count > 0).sort((a, b) => at(b) - at(a)) };
-}
-async function editChat(name, connection, id, method, patch = {}) {
-  const route = (await host3.profileRoutes()).find((x) => x.profile === name && x.connectionId === connection);
-  const profile = route?.targetProfile ?? name;
-  const scope = { connectionId: route?.connectionId ?? connection };
-  const path = `/api/sessions/${encodeURIComponent(id)}`;
-  const owner = `profile=${encodeURIComponent(profile)}`;
-  const { api } = window.hermesDesktop;
-  const at = await api({ ...scope, path: `${path}/mutation-snapshot?${owner}` });
-  if (!at?.exists) throw new Error("That chat no longer exists");
-  const identity = { request_id: `bot-list-${Date.now()}-${Math.random().toString(36).slice(2)}`, expected_revision: at.runtime_revision, expected_generation: at.runtime_generation };
-  return method === "DELETE" ? api({ ...scope, method, path: `${path}?${owner}&${new URLSearchParams(identity)}` }) : api({ ...scope, method, path, body: { ...patch, ...identity, profile } });
 }
 var fallbacks = /* @__PURE__ */ new Map();
 async function mainChat({ name, canonical_session: c, last_session: l }, connection) {
@@ -7628,7 +7629,7 @@ async function mainChat({ name, canonical_session: c, last_session: l }, connect
   }
   return fallbacks.get(key).chat ?? bot;
 }
-var openMain = (agent, intent = "in-place") => report(agent.chat ? host3.openSession(agent.chat.id, { intent, profile: agent.name, forceResume: true, awaitHydration: true, expectHistory: agent.chat.messages > 0, hydrationTimeoutMs: 6e4, retryHydrationTimeoutOnce: true }) : host3.newChat(agent.name));
+var openMain = (agent, intent = "in-place") => report(agent.chat ? host4.openSession(agent.chat.id, { intent, profile: agent.name, forceResume: true, awaitHydration: true, expectHistory: agent.chat.messages > 0, hydrationTimeoutMs: 6e4, retryHydrationTimeoutOnce: true }) : host4.newChat(agent.name));
 var menu = (trigger, entries, key) => jsxs3(ContextMenu, {
   children: [
     jsx3(ContextMenuTrigger, { asChild: true, children: trigger }),
@@ -7695,7 +7696,7 @@ function Row({ agent, active, arrange, busy, hidden, loaded, pinned, unread, onH
         onClick: (e) => loaded && openMain(agent, intentOf(e)),
         onAuxClick: (e) => e.button === 1 && loaded && openMain(agent, "tab"),
         children: [
-          jsx3("span", { className: "bl-face", children: jsx3(AgentOrb2, { profile: agent.name, connectionId: host3.state.connectionId.get(), size: 40 }) }),
+          jsx3("span", { className: "bl-face", children: jsx3(kit.Face, { name: agent.name, size: 40 }) }),
           jsxs3("span", {
             className: "bl-text",
             children: [
@@ -7716,7 +7717,7 @@ function Row({ agent, active, arrange, busy, hidden, loaded, pinned, unread, onH
   });
   return menu(row, [
     ["go-to-file", "Open in new tab", () => loaded && openMain(agent, "tab")],
-    ["add", "New chat", () => report(host3.newChat(agent.name))],
+    ["add", "New chat", () => report(host4.newChat(agent.name))],
     ["history", "Past chats", past],
     null,
     !hidden && [pinned ? "pinned" : "pin", pinned ? "Unpin" : "Pin to top", () => arrange.pin(agent.name, !pinned)],
@@ -7724,8 +7725,8 @@ function Row({ agent, active, arrange, busy, hidden, loaded, pinned, unread, onH
     !hidden && ["arrow-down", "Move down", () => arrange.move(agent.name, 1)],
     agent.chat && [unread ? "check" : "circle-filled", unread ? "Mark as read" : "Mark as unread", () => arrange.mark(agent, !unread)],
     null,
-    customizePanel() && ["symbol-color", "Customize avatar", () => $customize.set(agent.name)],
-    ["settings-gear", "Agent settings", () => host3.navigate(settingsHref(agent.name, host3.state.connectionId.get()))],
+    ["symbol-color", "Customize avatar", () => $customize.set(agent.name)],
+    ["settings-gear", "Agent settings", () => host4.navigate(settingsHref(agent.name, host4.state.connectionId.get()))],
     null,
     [hidden ? "eye" : "eye-closed", hidden ? "Show in list" : "Hide", () => arrange.hide(agent.name, !hidden)]
   ]);
@@ -7733,8 +7734,8 @@ function Row({ agent, active, arrange, busy, hidden, loaded, pinned, unread, onH
 function History({ agent, onBack }) {
   const [q, setQ] = useState2("");
   const [runs, setRuns] = useState2(false);
-  const focused = useValue3(host3.state.focusedStoredSessionId);
-  const connection = useValue3(host3.state.connectionId);
+  const focused = useValue3(host4.state.focusedStoredSessionId);
+  const connection = useValue3(host4.state.connectionId);
   const [renaming, setRenaming] = useState2(null);
   const [deleting, setDeleting] = useState2(null);
   const { data, isError, isPending, refetch } = useQuery2({
@@ -7744,9 +7745,9 @@ function History({ agent, onBack }) {
   });
   const change = async (id, patch, failed) => {
     try {
-      await editChat(agent.name, connection, id, "PATCH", patch);
+      await kit.editChat(agent.name, connection, id, "PATCH", patch);
     } catch (error) {
-      host3.notifyError(error, failed);
+      host4.notifyError(error, failed);
     }
     await refetch();
   };
@@ -7767,8 +7768,8 @@ function History({ agent, onBack }) {
         children: [
           icon("arrow-left", "Back to agents", onBack),
           jsx3("h2", { children: agent.label }),
-          customizePanel() && icon("symbol-color", `Customize ${agent.label}`, () => $customize.set(agent.name)),
-          icon("add", `New chat with ${agent.label}`, () => report(host3.newChat(agent.name)))
+          icon("symbol-color", `Customize ${agent.label}`, () => $customize.set(agent.name)),
+          icon("add", `New chat with ${agent.label}`, () => report(host4.newChat(agent.name)))
         ]
       }),
       jsx3("input", { className: "bl-search", type: "search", placeholder: "Search past chats", "aria-label": "Search past chats", value: q, onChange: (e) => setQ(e.target.value) }),
@@ -7777,7 +7778,7 @@ function History({ agent, onBack }) {
         children: [
           ...rows.map((s) => {
             const name = s.title?.trim() || clean(s.preview) || "Untitled chat";
-            const open = (intent) => report(host3.openSession(s.id, { intent, profile: agent.name }));
+            const open = (intent) => report(host4.openSession(s.id, { intent, profile: agent.name }));
             if (renaming === s.id)
               return jsx3("input", {
                 className: "bl-rename",
@@ -7792,7 +7793,7 @@ function History({ agent, onBack }) {
                   if (e.key === "Escape") setRenaming(null);
                 }
               }, s.id);
-            const main = s.title === "Bot Chat";
+            const fixed = !kit.editChat || s.title === "Bot Chat";
             return menu(
               jsxs3("button", {
                 type: "button",
@@ -7804,16 +7805,16 @@ function History({ agent, onBack }) {
               }),
               [
                 ["go-to-file", "Open in new tab", () => open("tab")],
-                !main && ["edit", "Rename", () => setTimeout(() => setRenaming(s.id))],
+                !fixed && ["edit", "Rename", () => setTimeout(() => setRenaming(s.id))],
                 // after the menu gives focus back
-                !main && ["archive", "Archive", () => change(s.id, { archived: true }, "Could not archive that chat")],
-                !main && null,
-                !main && ["trash", "Delete\u2026", () => setDeleting({ id: s.id, name }), "destructive"]
+                !fixed && ["archive", "Archive", () => change(s.id, { archived: true }, "Could not archive that chat")],
+                !fixed && null,
+                !fixed && ["trash", "Delete\u2026", () => setDeleting({ id: s.id, name }), "destructive"]
               ],
               s.id
             );
           }),
-          rows.length > 0 && data?.cut && jsx3("div", { className: "bl-note", children: "Older chats are under All chats." }),
+          rows.length > 0 && data?.cut && jsx3("div", { className: "bl-note", children: "Older chats are in the normal chat list." }),
           !rows.length && jsx3("div", { className: "bl-note", children: isPending ? "Loading\u2026" : isError ? "Could not load past chats." : needle ? "Nothing matches." : "No past chats yet." })
         ]
       }),
@@ -7825,7 +7826,7 @@ function History({ agent, onBack }) {
         confirmLabel: "Delete",
         destructive: true,
         onConfirm: async () => {
-          await editChat(agent.name, connection, deleting.id, "DELETE");
+          await kit.editChat(agent.name, connection, deleting.id, "DELETE");
           await refetch();
         }
       }),
@@ -7839,10 +7840,10 @@ function History({ agent, onBack }) {
 function Roster({ storage }) {
   const [q, setQ] = useState2("");
   const [history, setHistory] = useState2(null);
-  const connection = useValue3(host3.state.connectionId);
-  const current = keyOf(useValue3(host3.state.profile));
-  const focused = useValue3(host3.state.focusedStoredSessionId);
-  const open = useValue3(host3.state.gateway) === "open";
+  const connection = useValue3(host4.state.connectionId);
+  const current = keyOf(useValue3(host4.state.profile));
+  const focused = useValue3(host4.state.focusedStoredSessionId);
+  const open = useValue3(host4.state.gateway) === "open";
   const busy = useValue3($busy);
   const seen = useValue3($seen);
   const customize = useValue3($customize);
@@ -7850,7 +7851,7 @@ function Roster({ storage }) {
   const full = useQuery2({
     queryKey: ["bot-list", "main", connection],
     queryFn: async () => {
-      const { profiles } = await host3.request("profiles.list", {});
+      const { profiles } = await host4.request("profiles.list", {});
       const slim = await Promise.all(profiles.map(async (p) => {
         const chat = await mainChat(p, connection);
         return { name: p.name, display_name: p.display_name, is_default: p.is_default, latest: p.last_session?.id, chat: chat && { ...chat, preview: (chat.preview ?? "").slice(0, 160) } };
@@ -7865,7 +7866,7 @@ function Roster({ storage }) {
   const cached = useMemo2(() => storage.get(cacheKey, null), [cacheKey]);
   const names = useQuery2({
     queryKey: ["bot-list", "names", connection],
-    queryFn: async () => (await host3.request("profiles.list", { include_sessions: false })).profiles,
+    queryFn: async () => (await host4.request("profiles.list", { include_sessions: false })).profiles,
     enabled: open && !cached && !full.data
   });
   const data = full.data ?? cached ?? names.data;
@@ -7904,7 +7905,7 @@ function Roster({ storage }) {
     return () => events.forEach((e) => window.removeEventListener(e, stay, true));
   }, []);
   useEffect2(() => {
-    if ($landed.get() || !full.data) return;
+    if (!kit.land || $landed.get() || !full.data) return;
     $landed.set(true);
     if (!focused) {
       const agent2 = full.data.find((a) => a.name === current);
@@ -7914,12 +7915,11 @@ function Roster({ storage }) {
     const agent = full.data.find((a) => a.latest === focused && a.chat && a.chat.id !== focused);
     if (!agent) return;
     persistedChats(agent.name, connection, 60).then(({ sources }) => {
-      if (AUTOMATED.has(sources.get(focused)) && host3.state.focusedStoredSessionId.get() === focused) openMain(agent);
+      if (AUTOMATED.has(sources.get(focused)) && host4.state.focusedStoredSessionId.get() === focused) openMain(agent);
     }, () => {
     });
   }, [full.data]);
-  const Panel = customize && customizePanel();
-  if (Panel) return jsx3(Panel, { agent: customize, onBack: () => $customize.set(null) });
+  if (customize) return jsx3(Customize, { agent: customize, onBack: () => $customize.set(null), onWear: kit.onWear, Face: kit.Face, backdrop: kit.backdrop });
   if (history) return jsx3(History, { agent: history, onBack: () => setHistory(null) });
   const needle = q.trim().toLowerCase();
   const found = agents.filter((a) => !needle || `${a.name} ${a.display_name}`.toLowerCase().includes(needle));
@@ -7961,7 +7961,7 @@ function Roster({ storage }) {
   return jsxs3("div", {
     className: "bl-root",
     children: [
-      jsxs3("div", { className: "bl-head", children: [jsx3("h2", { children: "Agents" }), layout.order.length > 0 && icon("clock", "Sort by latest message again", () => save({ order: [] })), icon("edit", "New chat", () => report(host3.newChat(current)))] }),
+      jsxs3("div", { className: "bl-head", children: [jsx3("h2", { children: "Agents" }), layout.order.length > 0 && icon("clock", "Sort by latest message again", () => save({ order: [] })), icon("edit", "New chat", () => report(host4.newChat(current)))] }),
       jsx3("input", { className: "bl-search", type: "search", placeholder: "Search", "aria-label": "Search agents", value: q, onChange: (e) => setQ(e.target.value) }),
       jsxs3("div", {
         className: "bl-list",
@@ -7980,30 +7980,69 @@ function Roster({ storage }) {
             }, a.name)
           ),
           tucked.length > 0 && !needle && jsx3("button", { type: "button", className: "bl-toggle", "aria-expanded": showHidden, onClick: () => setShowHidden(!showHidden), children: showHidden ? "Tuck hidden agents away" : `Hidden agents (${tucked.length})` }),
-          !shown.length && !tucked.length && jsx3("div", { className: "bl-note", children: isPending ? "Loading\u2026" : isError ? "Could not load your agents. Use All chats below." : "No agents found." })
+          !shown.length && !tucked.length && jsx3("div", { className: "bl-note", children: isPending ? "Loading\u2026" : isError ? "Could not load your agents." : "No agents found." })
         ]
       }),
       jsxs3("div", {
         className: "bl-foot",
         children: [
-          jsxs3("button", { type: "button", className: "bl-all", onClick: () => setEnabled(storage, false), children: [jsx3(Codicon2, { name: "list-tree", size: "1rem" }), "All chats"] }),
-          customizePanel() && jsxs3("button", { type: "button", className: "bl-all", onClick: () => $customize.set(current), children: [jsx3(Codicon2, { name: "symbol-color", size: "1rem" }), "Customize"] })
+          kit.onAllChats && jsxs3("button", { type: "button", className: "bl-all", onClick: kit.onAllChats, children: [jsx3(Codicon2, { name: "list-tree", size: "1rem" }), "All chats"] }),
+          jsxs3("button", { type: "button", className: "bl-all", onClick: () => $customize.set(current), children: [jsx3(Codicon2, { name: "symbol-color", size: "1rem" }), "Customize"] })
         ]
       })
     ]
   });
+}
+function registerRoster(ctx, edition) {
+  kit = edition;
+  $seen.set(ctx.storage.get("seen", null));
+  $layout.set(ctx.storage.get("layout", {}));
+  const owners = /* @__PURE__ */ new Map();
+  ctx.onEvent("*", (event) => {
+    const start = event.type === "message.start";
+    if (event.replayed || !(start || event.type === "message.complete" || event.type === "turn.error")) return;
+    const sid = event.session_id;
+    const owner = event.profile || (sid && sid === host4.state.focusedSessionId.get() ? host4.state.profile.get() : owners.get(sid));
+    if (!owner) return;
+    if (sid) owners.set(sid, owner);
+    $busy.set({ ...$busy.get(), [keyOf(owner)]: start });
+  });
+}
+
+// plugin/src/sidebar.js
+var SIDEBAR = '[data-tour="sessions-sidebar"]';
+var ON = "data-bot-list";
+var css = `
+[${ON}]{position:relative}
+[${ON}]>:not(.bl-root){display:none!important}
+.bl-head{-webkit-app-region:drag}
+.bl-head>*:not(h2){-webkit-app-region:no-drag}
+`;
+var $enabled = atom3(true);
+var portal = (children, el) => ({ $$typeof: Symbol.for("react.portal"), key: null, children, containerInfo: el, implementation: null });
+async function editChat(name, connection, id, method, patch = {}) {
+  const route = (await host5.profileRoutes()).find((x) => x.profile === name && x.connectionId === connection);
+  const profile = route?.targetProfile ?? name;
+  const scope = { connectionId: route?.connectionId ?? connection };
+  const path = `/api/sessions/${encodeURIComponent(id)}`;
+  const owner = `profile=${encodeURIComponent(profile)}`;
+  const { api } = window.hermesDesktop;
+  const at = await api({ ...scope, path: `${path}/mutation-snapshot?${owner}` });
+  if (!at?.exists) throw new Error("That chat no longer exists");
+  const identity = { request_id: `bot-list-${Date.now()}-${Math.random().toString(36).slice(2)}`, expected_revision: at.runtime_revision, expected_generation: at.runtime_generation };
+  return method === "DELETE" ? api({ ...scope, method, path: `${path}?${owner}&${new URLSearchParams(identity)}` }) : api({ ...scope, method, path, body: { ...patch, ...identity, profile } });
 }
 function setEnabled(storage, on) {
   $enabled.set(on);
   storage.set("enabled", on);
 }
 function Mount({ storage }) {
-  const enabled = useValue3($enabled);
-  const [slot, setSlot] = useState2(null);
+  const enabled = useValue4($enabled);
+  const [slot, setSlot] = useState3(null);
   const slotRef = useRef2(null);
-  useEffect2(() => {
+  useEffect3(() => {
     const style = document.createElement("style");
-    style.textContent = css;
+    style.textContent = css + rosterCss;
     document.head.appendChild(style);
     const sync = () => {
       const bar = document.querySelector(SIDEBAR);
@@ -8036,14 +8075,14 @@ function Mount({ storage }) {
       style.remove();
     };
   }, []);
-  useEffect2(() => {
+  useEffect3(() => {
     if (!slot || storage.get("railFolded", false)) return;
     const fold = document.querySelector('button[aria-label="Collapse sidebar"]');
     if (!fold) return;
     storage.set("railFolded", true);
     fold.click();
   }, [slot]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (!slot) return;
     slot.parentElement?.toggleAttribute(ON, enabled);
     slot.style.height = enabled ? "" : "auto";
@@ -8051,30 +8090,20 @@ function Mount({ storage }) {
   }, [slot, enabled]);
   if (!slot) return null;
   return portal(
-    enabled ? jsx3(Roster, { storage }) : jsxs3("button", { type: "button", className: "bl-all bl-back", onClick: () => setEnabled(storage, true), children: [jsx3(Codicon2, { name: "arrow-left", size: "1rem" }), "Back to agent list"] }),
+    enabled ? jsx4(Roster, { storage }) : jsxs4("button", { type: "button", className: "bl-all bl-back", onClick: () => setEnabled(storage, true), children: [jsx4(Codicon3, { name: "arrow-left", size: "1rem" }), "Back to agent list"] }),
     slot
   );
 }
-function registerSidebar(ctx) {
+var Face = ({ name, size }) => jsx4(AgentOrb, { profile: name, connectionId: useValue4(host5.state.connectionId), size });
+function registerSidebar(ctx, onWear) {
   $enabled.set(ctx.storage.get("enabled", true));
-  $seen.set(ctx.storage.get("seen", null));
-  $layout.set(ctx.storage.get("layout", {}));
-  const owners = /* @__PURE__ */ new Map();
-  ctx.onEvent("*", (event) => {
-    const start = event.type === "message.start";
-    if (event.replayed || !(start || event.type === "message.complete" || event.type === "turn.error")) return;
-    const sid = event.session_id;
-    const owner = event.profile || (sid && sid === host3.state.focusedSessionId.get() ? host3.state.profile.get() : owners.get(sid));
-    if (!owner) return;
-    if (sid) owners.set(sid, owner);
-    $busy.set({ ...$busy.get(), [keyOf(owner)]: start });
-  });
+  registerRoster(ctx, { Face, onWear, editChat, onAllChats: () => setEnabled(ctx.storage, false), land: true });
   ctx.registerMany([
-    { id: "mount", area: TITLEBAR_AREAS.right, render: () => jsx3(Mount, { storage: ctx.storage }) },
+    { id: "mount", area: TITLEBAR_AREAS.right, render: () => jsx4(Mount, { storage: ctx.storage }) },
     { id: "toggle", area: PALETTE_AREA, data: { id: "bot-list.toggle", keywords: ["bots", "agents", "sidebar", "chats"], label: "Switch between agent list and all chats", run: () => setEnabled(ctx.storage, !$enabled.get()) } },
     { id: "customize", area: PALETTE_AREA, data: { id: "bot-list.customize", keywords: ["avatar", "face", "color", "character"], label: "Customize agent avatars", run: () => {
       setEnabled(ctx.storage, true);
-      $customize.set(keyOf(host3.state.profile.get()));
+      $customize.set(keyOf(host5.state.profile.get()));
     } } }
   ]);
 }
@@ -8087,7 +8116,7 @@ var index_default = {
   defaultEnabled: true,
   register(ctx) {
     registerAvatars(ctx);
-    registerSidebar(ctx);
+    registerSidebar(ctx, wear);
   }
 };
 export {

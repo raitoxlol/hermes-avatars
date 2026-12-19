@@ -1,8 +1,8 @@
 /**
  * The Customize panel: pick an agent, a character, a colour and a finish, see it live, save.
- * sidebar.js shows it and provides the `bl-` header styles it uses.
+ * roster.js shows it and provides the `bl-` header styles it uses.
  */
-import { AgentOrb, Codicon, defaultAgentDisplayName, host, SegmentedControl, setPortalAgentAvatar, useQuery, useValue } from '@hermes/plugin-sdk'
+import { Codicon, defaultAgentDisplayName, host, SegmentedControl, setPortalAgentAvatar, useQuery, useValue } from '@hermes/plugin-sdk'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -53,14 +53,20 @@ const svgUrl = (definition, color, size) =>
 
 const sameLook = (a, b) => !!a && !!b && a.definition.body.path === b.definition.body.path && a.color === b.color && a.material === b.material
 
-/** The still picture for places that cannot draw live. It shows the flat finish. */
-async function pictureOf(look) {
+/** The still picture for places that cannot draw live. It shows the flat finish, on a soft disc if asked. */
+async function pictureOf(look, backdrop) {
   const img = new Image()
   img.src = svgUrl(look.definition, look.color, PICTURE_PX)
   await img.decode()
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = PICTURE_PX
-  canvas.getContext('2d').drawImage(img, 0, 0, PICTURE_PX, PICTURE_PX)
+  const pen = canvas.getContext('2d')
+  if (backdrop) {
+    pen.fillStyle = `color-mix(in srgb, ${look.color} 22%, ${eyeColorFor(look.color) === '#151515' ? '#14141c' : '#ffffff'})`
+    pen.fillRect(0, 0, PICTURE_PX, PICTURE_PX)
+  }
+  const inset = backdrop ? PICTURE_PX * 0.08 : 0 // the disc crops the corners
+  pen.drawImage(img, inset, inset, PICTURE_PX - 2 * inset, PICTURE_PX - 2 * inset)
   return writeLook(canvas.toDataURL('image/webp', 0.9), look) // Safari answers with PNG, which is fine too
 }
 
@@ -112,8 +118,8 @@ function Grid({ title, items, look, onPick }) {
 
 const withThumb = x => ({ ...x, url: svgUrl(x.definition, x.color, 64) })
 
-/** @param {{ agent: string, onBack: () => void, onWear: (agent: string, image: string | null) => void }} props */
-export function Customize({ agent, onBack, onWear }) {
+/** @param {{ agent: string, onBack: () => void, onWear: (agent: string, image: string | null) => void, Face: Function, backdrop?: boolean }} props */
+export function Customize({ agent, onBack, onWear, Face, backdrop }) {
   const connection = useValue(host.state.connectionId)
   const [name, setName] = useState(agent)
   const [saved, setSaved] = useState(null)
@@ -164,7 +170,7 @@ export function Customize({ agent, onBack, onWear }) {
     run(async () => {
       const before = await pictureNow(name)
       const next = { agent: name, definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: look.material }
-      await store(name, await pictureOf(next), onWear)
+      await store(name, await pictureOf(next, backdrop), onWear)
       setUndo({ image: before, saved })
       setSaved(next)
     })
@@ -202,7 +208,7 @@ export function Customize({ agent, onBack, onWear }) {
             'aria-pressed': a.name === name,
             disabled: busy,
             onClick: () => setName(a.name),
-            children: jsx('span', { children: jsx(AgentOrb, { profile: a.name, connectionId: connection, size: 32 }) })
+            children: jsx('span', { children: jsx(Face, { name: a.name, size: 32 }) })
           }, a.name)
         )
       }),
