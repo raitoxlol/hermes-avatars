@@ -608,14 +608,14 @@ var RING = 38.8 * (116 / 114.2705);
 var RIM_STEPS = 180;
 var RIM_FANS = 180;
 function reachFinder(outlines2, cx, cy) {
-  let count = 0;
-  for (const outline of outlines2) for (const poly of outline) count += poly.length;
-  const e = new Float64Array(4 * count);
-  const first = new Int32Array(count), more = new Int32Array(count);
+  let count2 = 0;
+  for (const outline2 of outlines2) for (const poly of outline2) count2 += poly.length;
+  const e = new Float64Array(4 * count2);
+  const first = new Int32Array(count2), more = new Int32Array(count2);
   const start = new Int32Array(RIM_FANS + 1);
   let k = 0;
-  for (const outline of outlines2) {
-    for (const poly of outline) {
+  for (const outline2 of outlines2) {
+    for (const poly of outline2) {
       for (let i = 0; i < poly.length; i++, k++) {
         const p = poly[i], q = poly[(i + 1) % poly.length];
         e[4 * k] = p[0];
@@ -635,14 +635,14 @@ function reachFinder(outlines2, cx, cy) {
   }
   for (let f5 = 0; f5 < RIM_FANS; f5++) start[f5 + 1] += start[f5];
   const items = new Int32Array(start[RIM_FANS]), next = start.slice(0, RIM_FANS);
-  for (k = 0; k < count; k++) for (let f5 = 0; f5 <= more[k]; f5++) items[next[(first[k] + f5) % RIM_FANS]++] = 4 * k;
+  for (k = 0; k < count2; k++) for (let f5 = 0; f5 <= more[k]; f5++) items[next[(first[k] + f5) % RIM_FANS]++] = 4 * k;
   return (a) => {
     const ux = Math.cos(a), uy = Math.sin(a);
     const turns = Math.atan2(uy, ux) / Math.PI;
     const fan = Math.floor((turns - Math.floor(turns)) * RIM_FANS);
     const known = fan >= 0 && fan < RIM_FANS;
     let far = 0;
-    for (let n = known ? start[fan] : 0, end = known ? start[fan + 1] : count; n < end; n++) {
+    for (let n = known ? start[fan] : 0, end = known ? start[fan + 1] : count2; n < end; n++) {
       const at = known ? items[n] : 4 * n;
       const x1 = e[at], y1 = e[at + 1], ex = e[at + 2], ey = e[at + 3], den = ux * ey - uy * ex;
       if (Math.abs(den) < 1e-12) continue;
@@ -674,7 +674,7 @@ var SIZE_FEW = [8, 10.5];
 var SIZE_FOUR = [6.6, 8.6];
 var SIZE_MANY = [5.6, 7.4];
 var WORK_LANES = [3, 5];
-var sizeFor = (count) => count <= 3 ? SIZE_FEW : count === 4 ? SIZE_FOUR : SIZE_MANY;
+var sizeFor = (count2) => count2 <= 3 ? SIZE_FEW : count2 === 4 ? SIZE_FOUR : SIZE_MANY;
 var BRUSH = 1.7 * 1.98;
 var FAR = 0.72;
 var GROW_S = 0.34;
@@ -1149,9 +1149,9 @@ var EdgeBands = class {
   hitX = new Float64Array(16);
   hitDir = new Int8Array(16);
   constructor(polys) {
-    let count = 0;
-    for (const poly of polys) count += poly.length;
-    const e = this.e = new Float64Array(4 * count);
+    let count2 = 0;
+    for (const poly of polys) count2 += poly.length;
+    const e = this.e = new Float64Array(4 * count2);
     let k = 0, lo = Infinity, hi = -Infinity, climb = 0;
     for (const poly of polys) {
       for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -1166,9 +1166,9 @@ var EdgeBands = class {
         climb += Math.abs(yi - yj);
       }
     }
-    const tall = climb > 0 ? Math.floor(3 * count * (hi - lo) / climb) : Infinity;
-    const n = this.n = Math.max(1, Math.min(512, Math.ceil(count / 4), tall));
-    this.y0 = count ? lo : 0;
+    const tall = climb > 0 ? Math.floor(3 * count2 * (hi - lo) / climb) : Infinity;
+    const n = this.n = Math.max(1, Math.min(512, Math.ceil(count2 / 4), tall));
+    this.y0 = count2 ? lo : 0;
     this.inv = hi > lo ? n / (hi - lo) : 0;
     const start = this.start = new Int32Array(n + 1);
     for (k = 0; k < e.length; k += 4) {
@@ -1360,6 +1360,16 @@ function drawnEyesFit(polys, eyes, dx, dy, margin) {
   }
   return null;
 }
+function eyeClearance(polys, eyes) {
+  if (drawnEyesFit(polys, eyes, 0, 0, 0)) return 0;
+  let lo = 0, hi = 20;
+  while (hi - lo > 0.05) {
+    const mid = (lo + hi) / 2;
+    if (drawnEyesFit(polys, eyes, 0, 0, mid)) hi = mid;
+    else lo = mid;
+  }
+  return Math.floor(lo * 10) / 10;
+}
 function gazeRange(polys, eyes) {
   const reach = (ux, uy) => {
     for (const k of [1, 0.8, 0.6, 0.4, 0.2]) {
@@ -1492,7 +1502,7 @@ function validateAvatar(input) {
 var STEPS = 40;
 var SLIT = { length: 1.9, thick: 0.5, tip: 0.2 };
 var clamp3 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-function resample(pts, count) {
+function resample(pts, count2) {
   const n = pts.length;
   const at = [0];
   for (let i2 = 0; i2 < n; i2++) {
@@ -1502,8 +1512,8 @@ function resample(pts, count) {
   const total = at[n];
   const out = [];
   let i = 0;
-  for (let k = 0; k < count; k++) {
-    const s = k / count * total;
+  for (let k = 0; k < count2; k++) {
+    const s = k / count2 * total;
     while (i < n - 1 && at[i + 1] < s) i++;
     const a = pts[i], b = pts[(i + 1) % n];
     const u2 = at[i + 1] > at[i] ? (s - at[i]) / (at[i + 1] - at[i]) : 0;
@@ -1639,15 +1649,15 @@ function trace(field, level, flat) {
     passed = new Uint8Array(2 * nx * ny);
   }
   const a = linkA, b = linkB;
-  let count = 0;
+  let count2 = 0;
   const join = (p, q) => {
     if (a[p] < 0) {
-      if (count === order.length) {
-        const grown2 = new Int32Array(2 * count);
+      if (count2 === order.length) {
+        const grown2 = new Int32Array(2 * count2);
         grown2.set(order);
         order = grown2;
       }
-      order[count++] = p;
+      order[count2++] = p;
       a[p] = q;
     } else b[p] = q;
   };
@@ -1685,10 +1695,10 @@ function trace(field, level, flat) {
       }
     }
   }
-  if (traced.length < 2 * count) traced = new Float64Array(4 * count);
+  if (traced.length < 2 * count2) traced = new Float64Array(4 * count2);
   const xy = traced;
   let n = 0, loops = 0;
-  for (let k = 0; k < count; k++) {
+  for (let k = 0; k < count2; k++) {
     if (passed[order[k]]) continue;
     let prev = -1, cur = order[k];
     while (!passed[cur]) {
@@ -1719,7 +1729,7 @@ function trace(field, level, flat) {
     }
     ends[loops++] = n;
   }
-  for (let k = 0; k < count; k++) {
+  for (let k = 0; k < count2; k++) {
     a[order[k]] = b[order[k]] = -1;
     passed[order[k]] = 0;
   }
@@ -1938,10 +1948,10 @@ var EdgeIndex = class {
   step = 0;
   nx = 0;
   constructor(polys, b) {
-    let count = 0;
-    for (const poly of polys) count += poly.length;
-    this.count = count;
-    const e = this.e = new Float64Array(5 * count);
+    let count2 = 0;
+    for (const poly of polys) count2 += poly.length;
+    this.count = count2;
+    const e = this.e = new Float64Array(5 * count2);
     this.ox = b.minX - 4;
     this.oy = b.minY - 4;
     const span = this.span = Math.ceil((Math.max(b.maxX - b.minX, b.maxY - b.minY) + 8) / CELL) + 1;
@@ -2230,6 +2240,7 @@ function radiusOf(step, i0, i1, j0, j1) {
 var MAX_PART_DEPTH = 30;
 var EYE_BOOST = 1.45;
 var EYE_BOOST_PAD = 3;
+var FACE_ROOM_TARGET = 4.5;
 var MAX_X_SLICES = 40;
 var THIN = 4;
 var THIN_REACH = 5;
@@ -2414,18 +2425,18 @@ function thinBoxes(g) {
   const { nx, ny } = g;
   const reach = Math.ceil(THIN_REACH / g.step);
   const wide = new Uint8Array(nx * ny), near2 = new Uint8Array(nx * ny);
-  const count = new Int32Array(Math.max(nx, ny) + 1);
+  const count2 = new Int32Array(Math.max(nx, ny) + 1);
   for (let j = 0; j < ny; j++) {
-    for (let i = 0; i < nx; i++) count[i + 1] = count[i] + (g.sd[j * nx + i] >= THIN ? 1 : 0);
-    for (let i = 0; i < nx; i++) wide[j * nx + i] = count[Math.min(nx, i + reach + 1)] > count[Math.max(0, i - reach)] ? 1 : 0;
+    for (let i = 0; i < nx; i++) count2[i + 1] = count2[i] + (g.sd[j * nx + i] >= THIN ? 1 : 0);
+    for (let i = 0; i < nx; i++) wide[j * nx + i] = count2[Math.min(nx, i + reach + 1)] > count2[Math.max(0, i - reach)] ? 1 : 0;
   }
   for (let i = 0; i < nx; i++) {
-    for (let j = 0; j < ny; j++) count[j + 1] = count[j] + wide[j * nx + i];
-    for (let j = 0; j < ny; j++) near2[j * nx + i] = count[Math.min(ny, j + reach + 1)] > count[Math.max(0, j - reach)] ? 1 : 0;
+    for (let j = 0; j < ny; j++) count2[j + 1] = count2[j] + wide[j * nx + i];
+    for (let j = 0; j < ny; j++) near2[j * nx + i] = count2[Math.min(ny, j + reach + 1)] > count2[Math.max(0, j - reach)] ? 1 : 0;
   }
   const thin = (k) => g.sd[k] > 0 && !near2[k];
   const seen = new Uint8Array(nx * ny);
-  const grow = Math.ceil(THIN_MARGIN / g.step);
+  const grow2 = Math.ceil(THIN_MARGIN / g.step);
   const boxes = [];
   for (let start = 0; start < nx * ny; start++) {
     if (seen[start] || !thin(start)) continue;
@@ -2451,10 +2462,10 @@ function thinBoxes(g) {
     }
     if (cells * g.step * g.step < 2) continue;
     boxes.push({
-      i0: Math.max(0, box.i0 - grow),
-      i1: Math.min(nx - 1, box.i1 + grow),
-      j0: Math.max(0, box.j0 - grow),
-      j1: Math.min(ny - 1, box.j1 + grow),
+      i0: Math.max(0, box.i0 - grow2),
+      i1: Math.min(nx - 1, box.i1 + grow2),
+      j0: Math.max(0, box.j0 - grow2),
+      j1: Math.min(ny - 1, box.j1 + grow2),
       top: box.top
     });
   }
@@ -2661,6 +2672,15 @@ function boostedEyeScale(body, eyes) {
   }
   return eyes.scale;
 }
+function faceRoom(def, body = analyzeBody(def.body.path)) {
+  const scale = boostedEyeScale(body, def.eyes);
+  const eyes = { ...def.eyes, scale };
+  const clearance = eyeClearance(body.polys, eyes);
+  const gaze = gazeRange(body.polys, eyes);
+  const boost = Math.round(scale / def.eyes.scale * 100) / 100;
+  const ok = boost >= EYE_BOOST - 1e-9 && clearance >= FACE_ROOM_TARGET && Math.min(gaze.left, gaze.right, gaze.up, gaze.down) === 1;
+  return { boost, clearance, gaze, ok };
+}
 
 // vendor/open-bot-avatar/src/render.ts
 var DEFAULT_COLOR = "#ff6a1a";
@@ -2819,6 +2839,11 @@ function sidePlaneMatrix(v, x0, pivot) {
   const [cx, cy] = pivot;
   return [-v.sY, v.cY * v.sP, 0, v.cP, cx + v.cY * (x0 - cx), cy - v.cP * cy + v.sY * v.sP * (x0 - cx)];
 }
+function projectPoint(v, [x, y, z], pivot) {
+  const m = planeMatrix(v, z, pivot);
+  const X = x - pivot[0], Y = y - pivot[1];
+  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], v.sP * Y + v.cP * (-v.sY * X + v.cY * z)];
+}
 function rootMatrix(pose, b) {
   const bx = (b.minX + b.maxX) / 2, by = b.maxY;
   const r = pose.roll * Math.PI / 180;
@@ -2907,10 +2932,10 @@ function normalizedColor(input, fallback) {
   if (hit !== void 0) return hit;
   const rgb = parseHex(input);
   if (!rgb) return fallback;
-  const hex = toHex(rgb);
+  const hex2 = toHex(rgb);
   if (normalized.size >= 64) normalized.clear();
-  normalized.set(input, hex);
-  return hex;
+  normalized.set(input, hex2);
+  return hex2;
 }
 function colors(options) {
   return { color: normalizedColor(options.color, DEFAULT_COLOR), ink: normalizedColor(options.eyeColor, DEFAULT_EYE_COLOR) };
@@ -3054,7 +3079,7 @@ function flatFrameFrom(p, pose, v, root, states, eyes, color, ink, options, size
   const stack = activeStack(v);
   const fx = effectsOf(p, pose, options, size === void 0);
   const shrinkMatrix = fx.body > 0 && fx.body < 1 ? about(pivot[0], pivot[1], [fx.body, 0, 0, fx.body, 0, 0]) : null;
-  const shrink = (m) => shrinkMatrix ? mul(shrinkMatrix, m) : m;
+  const shrink2 = (m) => shrinkMatrix ? mul(shrinkMatrix, m) : m;
   const paths = /* @__PURE__ */ new Map();
   const items = [];
   if (fx.body > 0) {
@@ -3065,7 +3090,7 @@ function flatFrameFrom(p, pose, v, root, states, eyes, color, ink, options, size
         paths.set(s.d, path);
       }
       const depth = stack === "z" ? v.facing * s.at : -v.sY * v.cP * s.at;
-      items.push({ depth, shape: { kind: "slice", key: `${i}${stack}${j}`, path: path.id, matrix: shrink(m) } });
+      items.push({ depth, shape: { kind: "slice", key: `${i}${stack}${j}`, path: path.id, matrix: shrink2(m) } });
     });
     states.forEach((e, idx) => {
       const plane = vol.eyePlanes[idx];
@@ -3076,7 +3101,7 @@ function flatFrameFrom(p, pose, v, root, states, eyes, color, ink, options, size
       const depth = stack === "z" ? v.facing * z + Math.abs(v.facing) * (Math.abs(plane.dzdx) * halfW + Math.abs(plane.dzdy) * e.h / 2) : xDepth * (e.x + e.dx) + Math.abs(xDepth) * halfW;
       items.push({
         depth: depth + 1e-6,
-        shape: { kind: "eye", key: idx === 0 ? "eye-0" : "eye-1", matrix: shrink(eyeMatrix(v, plane, pivot)), mark: eyeMark(e) }
+        shape: { kind: "eye", key: idx === 0 ? "eye-0" : "eye-1", matrix: shrink2(eyeMatrix(v, plane, pivot)), mark: eyeMark(e) }
       });
     });
     items.sort((a, c) => a.depth - c.depth);
@@ -4127,7 +4152,7 @@ function mountAvatar(host5, initial) {
 }
 
 // plugin/src/customize.js
-import { Codicon, defaultAgentDisplayName, host, SegmentedControl, setPortalAgentAvatar, useQuery, useValue } from "@hermes/plugin-sdk";
+import { Codicon, defaultAgentDisplayName, host, SegmentedControl, setPortalAgentAvatar, Switch, useQuery, useValue } from "@hermes/plugin-sdk";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { jsx, jsxs } from "react/jsx-runtime";
 
@@ -4263,9 +4288,9 @@ var STEP = 1.05;
 var PAD = 3 * STEP;
 var ROOT_PASSES = 8;
 function rootsIn(total, passes2) {
-  let count = 0;
-  for (let pass = 0; pass < passes2; pass++) count += Math.ceil((total - pass) / ROOT_PASSES);
-  return count;
+  let count2 = 0;
+  for (let pass = 0; pass < passes2; pass++) count2 += Math.ceil((total - pass) / ROOT_PASSES);
+  return count2;
 }
 var ROOT_DENSITY = 3.3;
 var SOCKET_LEVELS = 2;
@@ -4290,7 +4315,7 @@ function addPart(g, part) {
   const { field, nx } = g, plane = nx * g.ny;
   const rounded = part.kind === "inflate" && part.rxy > 0 && part.rz > 0;
   const distances = new EdgeIndex(part.polys, part.bounds).distances({ x0: g.x0, y0: g.y0, step: STEP, nx, ny: g.ny });
-  const outline = edgeBands(part.polys);
+  const outline2 = edgeBands(part.polys);
   const zAt = Float64Array.from({ length: g.nz }, (_, k) => Math.abs(g.z0 + k * STEP));
   const topAt = rounded ? zAt.map((z) => Math.max(0, (z - part.depth / 2 + part.rz) / part.rz)) : null;
   const scale = Math.min(part.rxy, part.rz);
@@ -4298,7 +4323,7 @@ function addPart(g, part) {
     const y = g.y0 + j * STEP;
     for (let i = 0; i < nx; i++) {
       const x = g.x0 + i * STEP;
-      const inside = outline.winding(x, y) !== 0;
+      const inside = outline2.winding(x, y) !== 0;
       const sd = inside ? distances[i + j * nx] : -distances[i + j * nx];
       const h = part.kind === "inflate" || !inside ? 0 : part.height(x, y);
       const side = rounded ? Math.max(0, (part.rxy - sd) / part.rxy) : 0;
@@ -4325,7 +4350,7 @@ function surfaceNets(g) {
     let crossed = false;
     for (let c = 1; c < 8 && !crossed; c++) crossed = field[cell + corners2[c]] > 0 !== inside;
     if (!crossed) continue;
-    let sx = 0, sy = 0, sz = 0, count = 0, gx = 0, gy = 0, gz = 0;
+    let sx = 0, sy = 0, sz = 0, count2 = 0, gx = 0, gy = 0, gz = 0;
     for (let c = 0; c < 8; c++) {
       const a = cell + corners2[c];
       for (let axis = 0; axis < 3; axis++) {
@@ -4339,13 +4364,13 @@ function surfaceNets(g) {
         gx += (field[a - 1] - field[a + 1]) * (1 - t) + (field[other - 1] - field[other + 1]) * t;
         gy += (field[a - nx] - field[a + nx]) * (1 - t) + (field[other - nx] - field[other + nx]) * t;
         gz += (field[a - plane] - field[a + plane]) * (1 - t) + (field[other - plane] - field[other + plane]) * t;
-        count++;
+        count2++;
       }
     }
     const norm2 = Math.hypot(gx, gy, gz) || 1;
     const id = vertices.length / 6;
     ids[cell] = id;
-    vertices.push(g.x0 + (i + sx / count) * STEP, g.y0 + (j + sy / count) * STEP, g.z0 + (k + sz / count) * STEP, gx / norm2, gy / norm2, gz / norm2);
+    vertices.push(g.x0 + (i + sx / count2) * STEP, g.y0 + (j + sy / count2) * STEP, g.z0 + (k + sz / count2) * STEP, gx / norm2, gy / norm2, gz / norm2);
     for (let axis = 0; axis < 3; axis++) {
       if (field[cell + strides[axis]] > 0 === inside) continue;
       const u2 = strides[(axis + 1) % 3], v = strides[(axis + 2) % 3];
@@ -4375,11 +4400,11 @@ function fieldAt(g, x, y, z) {
   return (a * (1 - v) + b * v) * (1 - w) + (c * (1 - v) + d * v) * w;
 }
 function mergeMesh(g, vertices, indices, cell) {
-  const count = vertices.length / 6;
+  const count2 = vertices.length / 6;
   const across = Math.ceil(g.nx * STEP / cell) + 1, down = Math.ceil(g.ny * STEP / cell) + 1;
-  const ids = new Int32Array(count), known = /* @__PURE__ */ new Map();
+  const ids = new Int32Array(count2), known = /* @__PURE__ */ new Map();
   const sums = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < count2; i++) {
     const o = 6 * i, nx = vertices[o + 3], ny = vertices[o + 4], nz = vertices[o + 5];
     const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
     const facing = ax >= ay && ax >= az ? nx > 0 ? 0 : 1 : ay >= az ? ny > 0 ? 2 : 3 : nz > 0 ? 4 : 5;
@@ -4436,8 +4461,8 @@ function scatterRoots(vertices, indices) {
     const abx = vertices[b] - vertices[a], aby = vertices[b + 1] - vertices[a + 1], abz = vertices[b + 2] - vertices[a + 2];
     const acx = vertices[c] - vertices[a], acy = vertices[c + 1] - vertices[a + 1], acz = vertices[c + 2] - vertices[a + 2];
     const area = 0.5 * Math.hypot(aby * acz - abz * acy, abz * acx - abx * acz, abx * acy - aby * acx);
-    const count = Math.floor(area * ROOT_DENSITY + random());
-    for (let n = 0; n < count; n++) {
+    const count2 = Math.floor(area * ROOT_DENSITY + random());
+    for (let n = 0; n < count2; n++) {
       const u2 = Math.sqrt(random()), v = u2 * random();
       const local = total++ % blockRoots;
       if (local === 0) blocks.push(new Float32Array(blockRoots * 8));
@@ -4453,9 +4478,9 @@ function scatterRoots(vertices, indices) {
   for (let pass = 0; pass < ROOT_PASSES; pass++) {
     const start = pass * perPass * 8;
     for (let i = 0; i < blocks.length; i++) {
-      const count = Math.min(perPass, Math.ceil((total - i * blockRoots - pass) / ROOT_PASSES));
-      passes2.set(blocks[i].subarray(start, start + count * 8), at);
-      at += count * 8;
+      const count2 = Math.min(perPass, Math.ceil((total - i * blockRoots - pass) / ROOT_PASSES));
+      passes2.set(blocks[i].subarray(start, start + count2 * 8), at);
+      at += count2 * 8;
     }
   }
   return passes2;
@@ -6087,6 +6112,470 @@ var glass = {
   render: (...args) => renderGlass(...args)
 };
 
+// plugin/src/emoji-packs.js
+var PACKS = [
+  ["Faces", "\u{1F600} Grin,\u{1F60E} Cool,\u{1F929} Starstruck,\u{1F602} Crying laughing,\u{1F979} Touched,\u{1F60D} Love,\u{1F60F} Smirk,\u{1F914} Thinking,\u{1F634} Sleepy,\u{1F976} Frozen,\u{1F92F} Mind blown,\u{1FAE0} Melting,\u{1F920} Cowboy,\u{1F911} Money,\u{1F608} Devil,\u{1F921} Clown,\u{1F63A} Cat,\u{1F4A9} Poop"],
+  ["Animals", "\u{1F436} Dog,\u{1F431} Cat,\u{1F98A} Fox,\u{1F43C} Panda,\u{1F438} Frog,\u{1F435} Monkey,\u{1F981} Lion,\u{1F42F} Tiger,\u{1F43B} Bear,\u{1F430} Bunny,\u{1F428} Koala,\u{1F437} Pig,\u{1F984} Unicorn,\u{1F419} Octopus,\u{1F996} T-Rex,\u{1F422} Turtle,\u{1F427} Penguin,\u{1F98B} Butterfly,\u{1F41D} Bee,\u{1F433} Whale,\u{1F986} Duck,\u{1F989} Owl,\u{1F432} Dragon,\u{1F9A5} Sloth"],
+  ["Food", "\u{1F355} Pizza,\u{1F354} Burger,\u{1F32E} Taco,\u{1F35F} Fries,\u{1F369} Donut,\u{1F36A} Cookie,\u{1F9C1} Cupcake,\u{1F366} Ice cream,\u{1F349} Watermelon,\u{1F353} Strawberry,\u{1F351} Peach,\u{1F34B} Lemon,\u{1F951} Avocado,\u{1F344} Mushroom,\u{1F35E} Bread,\u{1F9C0} Cheese,\u{1F363} Sushi,\u{1F37F} Popcorn,\u{1F9CB} Boba,\u2615 Coffee,\u{1F373} Egg,\u{1F336}\uFE0F Chili"],
+  ["Space", "\u{1F680} Rocket,\u{1F6F8} UFO,\u{1FA90} Planet,\u{1F30D} Earth,\u{1F319} Moon,\u{1F31D} Full moon,\u{1F31E} Sun,\u2B50 Star,\u{1F31F} Glowing star,\u2604\uFE0F Comet,\u{1F6F0}\uFE0F Satellite,\u{1F52D} Telescope,\u{1F47D} Alien,\u{1F47E} Invader,\u{1F916} Robot,\u{1F30C} Galaxy"],
+  ["Spooky", "\u{1F47B} Ghost,\u{1F480} Skull,\u{1F383} Pumpkin,\u{1F9DF} Zombie,\u{1F9DB} Vampire,\u{1F479} Ogre,\u{1F47A} Goblin,\u{1F577}\uFE0F Spider,\u{1F987} Bat,\u26B0\uFE0F Coffin,\u{1F56F}\uFE0F Candle,\u{1F52E} Crystal ball,\u{1F9D9} Wizard,\u{1FAA6} Gravestone,\u{1F31A} Dark moon,\u{1FA78} Blood"],
+  ["Nature", "\u{1F525} Fire,\u26A1 Lightning,\u2744\uFE0F Snowflake,\u{1F308} Rainbow,\u2601\uFE0F Cloud,\u{1F4A7} Drop,\u{1F30A} Wave,\u{1F335} Cactus,\u{1F338} Blossom,\u{1F33B} Sunflower,\u{1F339} Rose,\u{1F340} Clover,\u{1F332} Tree,\u{1F334} Palm,\u{1F341} Maple leaf,\u{1F30B} Volcano,\u26C4 Snowman,\u{1FAA8} Rock"],
+  ["Play", "\u{1F3AE} Controller,\u{1F579}\uFE0F Joystick,\u{1F3B2} Dice,\u{1F3AF} Target,\u{1F3C0} Basketball,\u26BD Football,\u{1F3B8} Guitar,\u{1F3A7} Headphones,\u{1F3A8} Palette,\u{1F9E9} Puzzle,\u{1FAA9} Disco ball,\u{1F388} Balloon,\u{1F381} Gift,\u{1F3C6} Trophy,\u{1F9F8} Teddy,\u{1F6F9} Skateboard,\u{1F3AC} Clapper,\u{1F3A4} Microphone"],
+  ["Things", "\u{1F48E} Gem,\u{1F451} Crown,\u2764\uFE0F Heart,\u{1F4A1} Idea,\u{1F4B0} Money bag,\u{1F9E0} Brain,\u{1F440} Eyes,\u{1F4BB} Laptop,\u{1F4E6} Package,\u{1F512} Lock,\u{1F511} Key,\u{1F9F2} Magnet,\u23F0 Alarm clock,\u{1F4DA} Books,\u{1F5FF} Moai,\u{1F4A3} Bomb,\u{1F6E1}\uFE0F Shield,\u{1F9EA} Test tube,\u{1F697} Car,\u2708\uFE0F Plane"]
+].map(([genre, list]) => ({ genre, items: list.split(",").map((x) => ({ char: x.slice(0, x.indexOf(" ")), name: x.slice(x.indexOf(" ") + 1) })) }));
+
+// plugin/src/look.js
+var MARK = "\nHAVT1";
+var HEX2 = /^#[0-9a-f]{6}$/i;
+var PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]{1,6000}$/;
+var TAIL_CHARS = 12288;
+var MATERIALS = ["flat", "fluffy", "glass", "emoji"];
+var ONE = /^(?:\p{RI}\p{RI}|[0-9#*]\uFE0F?\u20E3|(?=.*[\p{Extended_Pictographic}\p{Emoji_Presentation}])[\p{Emoji}\p{Emoji_Modifier}\u200D\uFE0F\u{E0020}-\u{E007F}]+)$/u;
+var isEmoji = (s) => typeof s === "string" && s.length <= 32 && ONE.test(s);
+var num3 = (n, lo, hi) => typeof n === "number" && n >= lo && n <= hi;
+function checkedEmoji(e) {
+  const b = e?.box;
+  if (!isEmoji(e?.char) || !num3(b?.x, 0, 100) || !num3(b.y, 0, 100) || !num3(b.w, 1, 100) || !num3(b.h, 1, 100)) return null;
+  return { char: e.char, box: { x: b.x, y: b.y, w: b.w, h: b.h }, eyes: e.eyes === true };
+}
+function checked(x) {
+  const d = x?.definition;
+  const e = d?.eyes;
+  if (typeof x?.agent !== "string" || !HEX2.test(x.color) || !HEX2.test(x.eyeColor)) return null;
+  if (typeof d?.id !== "string" || typeof d.name !== "string" || !PATH.test(d.body?.path ?? "")) return null;
+  if (!num3(e?.x, 0, 100) || !num3(e.y, 0, 100) || !num3(e.spacing, 0, 100) || !num3(e.scale, 0.1, 5)) return null;
+  const emoji = checkedEmoji(x.emoji);
+  return {
+    agent: x.agent,
+    color: x.color,
+    eyeColor: x.eyeColor,
+    material: MATERIALS.includes(x.material) && (x.material !== "emoji" || emoji) ? x.material : "flat",
+    emoji,
+    background: HEX2.test(x.background?.base) && HEX2.test(x.background?.glow) ? { base: x.background.base, glow: x.background.glow } : null,
+    definition: { version: 1, id: d.id.slice(0, 64), name: d.name.slice(0, 64), body: { path: d.body.path }, eyes: { x: e.x, y: e.y, spacing: e.spacing, scale: e.scale } }
+  };
+}
+var bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+function readLook(src) {
+  if (typeof src !== "string" || !src.startsWith("data:image/")) return null;
+  try {
+    const b64 = src.slice(src.indexOf(",") + 1);
+    const tail = new TextDecoder().decode(bytesOf(b64.slice(-TAIL_CHARS)));
+    const at = tail.lastIndexOf(MARK);
+    return at < 0 ? null : checked(JSON.parse(tail.slice(at + MARK.length)));
+  } catch {
+    return null;
+  }
+}
+function writeLook(src, look) {
+  const comma = src.indexOf(",") + 1;
+  const all = [bytesOf(src.slice(comma)), new TextEncoder().encode(MARK + JSON.stringify(look))];
+  let bin = "";
+  for (const part of all) for (let i = 0; i < part.length; i += 8192) bin += String.fromCharCode(...part.subarray(i, i + 8192));
+  return src.slice(0, comma) + btoa(bin);
+}
+function eyeColorFor(color) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.36 ? "#151515" : "#f7f7f2";
+}
+
+// plugin/src/emoji.js
+var FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji,sans-serif';
+function emojiIn(text) {
+  const parts = Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(text), (s) => s.segment) : Array.from(text);
+  const found = parts.filter(isEmoji).pop();
+  if (!found) return null;
+  return /^\p{Emoji_Presentation}|\u200D|\uFE0F|\p{Emoji_Modifier}|\p{RI}/u.test(found) ? found : `${found}\uFE0F`;
+}
+var FACE_RANGES = [
+  [128512, 128580],
+  [129296, 129303],
+  [129312, 129327],
+  [129392, 129402],
+  [129760, 129769],
+  [9785, 9786],
+  // faces
+  [128582, 128590],
+  [128102, 128120],
+  [128123, 128126],
+  [128127, 128128],
+  [128121, 128122],
+  [128129, 128131],
+  [128134, 128135],
+  [129488, 129503],
+  [129464, 129465],
+  [128372, 128373],
+  // people and creatures
+  [128e3, 128061],
+  [128063, 128063],
+  [129408, 129454],
+  [128375, 128375],
+  [128330, 128330],
+  [129712, 129715],
+  [129724, 129727],
+  [129742, 129743],
+  // animals
+  [127770, 127774],
+  [127875, 127875],
+  [127877, 127877],
+  [128124, 128124],
+  [128169, 128169],
+  [128511, 128511],
+  [129528, 129528],
+  [129670, 129670],
+  [9731, 9731],
+  [9924, 9924],
+  [9760, 9760],
+  [128064, 128065]
+];
+var hasFace = (emoji) => {
+  const c = emoji.codePointAt(0);
+  return FACE_RANGES.some(([a, b]) => c >= a && c <= b);
+};
+var YELLOW = (c) => c >= 128512 && c <= 128567 || c >= 128577 && c <= 128580 || c >= 129296 && c <= 129303 || c >= 129312 && c <= 129327 || c >= 129392 && c <= 129402 || c >= 129760 && c <= 129769 || c === 129488 || c === 9786 || c === 9785;
+var CAT = (c) => c >= 128568 && c <= 128576;
+function expression(emoji, state) {
+  const c = emoji.codePointAt(0);
+  if (YELLOW(c)) return { done: "\u{1F973}", working: "\u{1F913}", waiting: "\u{1F97A}" }[state] ?? emoji;
+  if (CAT(c)) return { done: "\u{1F638}", working: "\u{1F63C}", waiting: "\u{1F63F}" }[state] ?? emoji;
+  return emoji;
+}
+var PROBE = 200;
+var glyphs = /* @__PURE__ */ new Map();
+var masters = /* @__PURE__ */ new Map();
+function pen(w, h, read = false) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  return canvas.getContext("2d", { willReadFrequently: read });
+}
+function master(emoji) {
+  let ctx = masters.get(emoji);
+  if (ctx) return ctx;
+  ctx = pen(2 * PROBE, 2 * PROBE, true);
+  ctx.font = `${PROBE}px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ff00ff";
+  ctx.fillText(emoji, PROBE, PROBE);
+  if (masters.size > 24) masters.clear();
+  masters.set(emoji, ctx);
+  return ctx;
+}
+function measure(emoji) {
+  if (glyphs.has(emoji)) return glyphs.get(emoji);
+  const N = PROBE * 2;
+  const { data } = master(emoji).getImageData(0, 0, N, N);
+  let x0 = N, y0 = N, x1 = 0, y1 = 0, ink = 0, plain = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = 4 * (y * N + x);
+    if (data[i + 3] < 40) continue;
+    ink++;
+    if (data[i] > 240 && data[i + 1] < 15 && data[i + 2] > 240) plain++;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  const wide = (x1 - x0) / (y1 - y0 || 1) > 1.45;
+  const found = ink < 400 || plain > ink * 0.5 || wide && emoji.includes("\u200D") ? null : { x: (x0 - N / 2) / PROBE, y: (y0 - N / 2) / PROBE, w: (x1 - x0 + 1) / PROBE, h: (y1 - y0 + 1) / PROBE };
+  if (glyphs.size > 400) glyphs.clear();
+  glyphs.set(emoji, found);
+  return found;
+}
+function drawGlyph(ctx, emoji, base, box) {
+  const g = measure(base);
+  if (!g) return false;
+  const size = Math.min(box.w / g.w, box.h / g.h);
+  const x = box.x + box.w / 2 - (g.x + g.w / 2) * size;
+  const y = box.y + box.h / 2 - (g.y + g.h / 2) * size;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(master(emoji).canvas, x - size, y - size, 2 * size, 2 * size);
+  return true;
+}
+var PX = 2;
+var G = 100 * PX;
+var SPAN = 80;
+function distanceTo(on) {
+  const d = new Float32Array(G * G);
+  for (let i = 0; i < d.length; i++) d[i] = on[i] ? 1e6 : 0;
+  const at = (x, y) => x < 0 || y < 0 || x >= G || y >= G ? 0 : d[y * G + x];
+  const SQ = Math.SQRT2;
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+    const i = y * G + x;
+    if (d[i]) d[i] = Math.min(d[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + SQ, at(x + 1, y - 1) + SQ);
+  }
+  for (let y = G - 1; y >= 0; y--) for (let x = G - 1; x >= 0; x--) {
+    const i = y * G + x;
+    if (d[i]) d[i] = Math.min(d[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + SQ, at(x - 1, y + 1) + SQ);
+  }
+  return d;
+}
+var not = (a) => a.map((v) => v ? 0 : 1);
+var grow = (a, units) => units ? distanceTo(not(a)).map((v) => v <= units * PX ? 1 : 0) : a;
+var shrink = (a, units) => units ? distanceTo(a).map((v) => v > units * PX ? 1 : 0) : a;
+var count = (a) => a.reduce((n, v) => n + (v ? 1 : 0), 0);
+function flood(a, seed, seen) {
+  const want = a[seed];
+  const stack = [seed];
+  const out = [];
+  seen[seed] = 1;
+  while (stack.length) {
+    const i = stack.pop();
+    out.push(i);
+    const x = i % G;
+    for (const j of [x > 0 ? i - 1 : -1, x < G - 1 ? i + 1 : -1, i - G, i + G]) {
+      if (j < 0 || j >= a.length || seen[j] || a[j] !== want) continue;
+      seen[j] = 1;
+      stack.push(j);
+    }
+  }
+  return out;
+}
+function solid(a) {
+  const seen = new Uint8Array(G * G);
+  let best = [];
+  for (let i = 0; i < a.length; i++) if (a[i] && !seen[i]) {
+    const piece = flood(a, i, seen);
+    if (piece.length > best.length) best = piece;
+  }
+  const one = new Uint8Array(G * G);
+  for (const i of best) one[i] = 1;
+  const outside = new Uint8Array(G * G);
+  flood(one, 0, outside);
+  return outside.map((v) => v ? 0 : 1);
+}
+function outline(a) {
+  let f5 = Float32Array.from(a);
+  for (let pass = 0; pass < 3; pass++) {
+    const next = new Float32Array(G * G);
+    for (let y = 1; y < G - 1; y++) for (let x = 1; x < G - 1; x++) {
+      let s = 0;
+      for (let j = -1; j <= 1; j++) for (let i2 = -1; i2 <= 1; i2++) s += f5[(y + j) * G + x + i2];
+      next[y * G + x] = s / 9;
+    }
+    f5 = next;
+  }
+  const links = /* @__PURE__ */ new Map();
+  const v = (x, y) => f5[y * G + x];
+  for (let y = 0; y < G - 1; y++) for (let x = 0; x < G - 1; x++) {
+    const [p, q, r3, s] = [v(x, y), v(x + 1, y), v(x + 1, y + 1), v(x, y + 1)];
+    const code = p > 0.5 | (q > 0.5) << 1 | (r3 > 0.5) << 2 | (s > 0.5) << 3;
+    if (!code || code === 15) continue;
+    const t = { key: `h${x},${y}`, at: () => [x + (0.5 - p) / (q - p), y] };
+    const b = { key: `h${x},${y + 1}`, at: () => [x + (0.5 - s) / (r3 - s), y + 1] };
+    const l = { key: `v${x},${y}`, at: () => [x, y + (0.5 - p) / (s - p)] };
+    const e = { key: `v${x + 1},${y}`, at: () => [x + 1, y + (0.5 - q) / (r3 - q)] };
+    const lines = { 1: [[l, t]], 2: [[t, e]], 3: [[l, e]], 4: [[e, b]], 5: [[l, t], [e, b]], 6: [[t, b]], 7: [[l, b]], 8: [[b, l]], 9: [[b, t]], 10: [[t, e], [b, l]], 11: [[b, e]], 12: [[e, l]], 13: [[e, t]], 14: [[t, l]] }[code];
+    for (const [from, to] of lines) links.set(from.key, { to: to.key, p: from.at() });
+  }
+  let ring = [];
+  while (links.size) {
+    const loop = [];
+    let key = links.keys().next().value;
+    while (links.has(key)) {
+      const { to, p } = links.get(key);
+      links.delete(key);
+      loop.push(p);
+      key = to;
+    }
+    if (loop.length > ring.length) ring = loop;
+  }
+  const at = ring.map(([x, y]) => [(x + 0.5) / PX, (y + 0.5) / PX]);
+  const steps = at.map((p, i2) => Math.hypot(p[0] - at[(i2 + 1) % at.length][0], p[1] - at[(i2 + 1) % at.length][1]));
+  const length = steps.reduce((x, y) => x + y, 0);
+  const n = Math.max(24, Math.min(150, Math.round(length / 2.2)));
+  const pts = [];
+  let i = 0, done = 0;
+  for (let k = 0; k < n; k++) {
+    const want = k / n * length;
+    while (i < steps.length - 1 && done + steps[i] < want) done += steps[i++];
+    const t = steps[i] ? Math.min(1, (want - done) / steps[i]) : 0;
+    const [p, q] = [at[i], at[(i + 1) % at.length]];
+    pts.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+  }
+  const r = (x) => Math.round(x * 10) / 10;
+  const mid = (p, q) => `${r((p[0] + q[0]) / 2)} ${r((p[1] + q[1]) / 2)}`;
+  return `M${mid(pts[n - 1], pts[0])}${pts.map((p, k) => `Q${r(p[0])} ${r(p[1])} ${mid(p, pts[(k + 1) % n])}`).join("")}Z`;
+}
+function placeEyes(a) {
+  const room = distanceTo(a);
+  let x0 = G, x1 = 0, y0 = G, y1 = 0;
+  for (let i = 0; i < a.length; i++) if (a[i]) {
+    const x = i % G, y = i / G | 0;
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  }
+  const [cx, cy] = [(x0 + x1) / 2 / PX, (y0 + (y1 - y0) * 0.45) / PX];
+  const get = (x, y) => (room[Math.round(y * PX) * G + Math.round(x * PX)] ?? 0) / PX;
+  for (const scale of [1.2, 1.05, 0.9, 0.75, 0.62]) {
+    const spacing = 14.5 * scale;
+    const reach = 3.6 * scale;
+    let best = null;
+    for (let y = 12; y <= 88; y += 1) for (let x = 12; x <= 88; x += 1) {
+      const free = Math.min(...[-1, 1].flatMap((s) => [-1, 0, 1].map((t) => get(x + s * spacing / 2, y + t * reach * 1.45)))) - 2.9 * scale;
+      if (free < FACE_ROOM_TARGET) continue;
+      const score = Math.min(free, 9) * 0.8 - Math.hypot(x - cx, (y - cy) * 1.2);
+      if (!best || score > best.score) best = { score, eyes: { x, y, spacing: Math.round(spacing * 10) / 10, scale } };
+    }
+    if (best) return best.eyes;
+  }
+  return null;
+}
+var hex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+function mainColor(data) {
+  const bins = /* @__PURE__ */ new Map();
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 200) continue;
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+    const weight = (0.25 + (hi - lo) / 255) * (hi < 60 ? 0.3 : 1);
+    const key = r >> 5 << 6 | g >> 5 << 3 | b >> 5;
+    const bin = bins.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+    bin.n += weight;
+    bin.r += r * weight;
+    bin.g += g * weight;
+    bin.b += b * weight;
+    bins.set(key, bin);
+  }
+  const best = [...bins.values()].sort((a, b) => b.n - a.n)[0];
+  return best ? hex([best.r / best.n, best.g / best.n, best.b / best.n]) : "#f8a01c";
+}
+var traced2 = /* @__PURE__ */ new Map();
+function traceEmoji(char) {
+  if (traced2.has(char)) return traced2.get(char);
+  const g = measure(char);
+  const result = g && trace2(char, g);
+  traced2.set(char, result);
+  return result;
+}
+function trace2(char, g) {
+  for (const plump of [0, 3, 6, 10, 15]) {
+    const span = SPAN - 2 * plump;
+    const k = span / Math.max(g.w, g.h);
+    const box = { x: 50 - g.w * k / 2, y: 50 - g.h * k / 2, w: g.w * k, h: g.h * k };
+    const ctx = pen(G, G, true);
+    ctx.scale(PX, PX);
+    drawGlyph(ctx, char, char, box);
+    const { data } = ctx.getImageData(0, 0, G, G);
+    const ink = new Uint8Array(G * G);
+    for (let i = 0; i < ink.length; i++) ink[i] = data[4 * i + 3] > 110 ? 1 : 0;
+    const all = count(ink);
+    let body = null;
+    for (const gap of [1, 3, 6, 10]) {
+      body = solid(shrink(grow(ink, gap + plump), gap));
+      let kept2 = 0;
+      for (let i = 0; i < ink.length; i++) if (ink[i] && body[i]) kept2++;
+      if (kept2 >= all * 0.95) break;
+    }
+    const own = placeEyes(ink);
+    const eyes = own ?? placeEyes(body);
+    if (!eyes) continue;
+    const code = [...char].map((c) => c.codePointAt(0).toString(16)).join("-").slice(0, 34);
+    const checked2 = validateAvatar({ version: 1, id: `emoji-${code}`.replace(/-+$/, ""), name: char, body: { path: outline(body) }, eyes });
+    if (!checked2.ok || faceRoom(checked2.value).clearance < 2) continue;
+    const r = (n) => Math.round(n * 100) / 100;
+    return { definition: checked2.value, color: mainColor(data), emoji: { char, box: { x: r(box.x), y: r(box.y), w: r(box.w), h: r(box.h) }, eyes: !!own && !hasFace(char) } };
+  }
+  return null;
+}
+var HALF = 4.5;
+var REACH2 = 72;
+var sprites2 = /* @__PURE__ */ new Map();
+function spritesOf(char, base, box, scale) {
+  const px = Math.min(1024, 64 * Math.ceil(2 * REACH2 * scale / 64));
+  const key = `${char}|${base}|${box.x},${box.y},${box.w},${box.h}|${px}`;
+  let pair = sprites2.get(key);
+  if (pair) return pair;
+  const draw = () => {
+    const ctx = pen(px, px);
+    const k = px / (2 * REACH2);
+    ctx.setTransform(k, 0, 0, k, (REACH2 - 50) * k, (REACH2 - 50) * k);
+    return drawGlyph(ctx, char, base, box) ? ctx : null;
+  };
+  const face = draw();
+  const edge = face && draw();
+  if (edge) {
+    edge.setTransform(1, 0, 0, 1, 0, 0);
+    edge.globalCompositeOperation = "source-atop";
+    edge.fillStyle = "rgba(0,0,0,.34)";
+    edge.fillRect(0, 0, px, px);
+  }
+  pair = edge ? { face: face.canvas, edge: edge.canvas } : null;
+  if (sprites2.size > 60) sprites2.clear();
+  sprites2.set(key, pair);
+  return pair;
+}
+var sheet = null;
+function render(emoji, shown, shape, view, look, scale) {
+  if (!shape.parts) return null;
+  const art = spritesOf(shown, emoji.char, emoji.box, scale);
+  if (!art) return null;
+  const b = shape.bounds;
+  const pivot = [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2];
+  const radius = REACH2 + Math.hypot(pivot[0] - 50, pivot[1] - 50);
+  const size = Math.ceil(2 * radius * scale);
+  sheet ??= pen(1, 1);
+  if (sheet.canvas.width < size) sheet.canvas.width = sheet.canvas.height = size;
+  sheet.setTransform(1, 0, 0, 1, 0, 0);
+  sheet.clearRect(0, 0, size + 2, size + 2);
+  const k = size / (2 * radius);
+  const [ox, oy] = [(radius - pivot[0]) * k, (radius - pivot[1]) * k];
+  const onPlane = (z) => {
+    const o = projectPoint(view, [0, 0, z], pivot), x = projectPoint(view, [1, 0, z], pivot), y = projectPoint(view, [0, 1, z], pivot);
+    sheet.setTransform((x[0] - o[0]) * k, (x[1] - o[1]) * k, (y[0] - o[0]) * k, (y[1] - o[1]) * k, ox + o[0] * k, oy + o[1] * k);
+  };
+  const tilt = Math.hypot(view.sY, view.sP);
+  const layers = Math.max(2, Math.min(28, Math.ceil(2 * HALF * tilt * k * 0.8)));
+  const near2 = view.facing >= 0 ? 1 : -1;
+  for (let i = 0; i <= layers; i++) {
+    onPlane(near2 * HALF * (2 * i / layers - 1));
+    sheet.drawImage(i === layers ? art.face : art.edge, 50 - REACH2, 50 - REACH2, 2 * REACH2, 2 * REACH2);
+  }
+  if (emoji.eyes && view.facing > 0.05) {
+    sheet.lineCap = sheet.lineJoin = "round";
+    for (const { mark, dx, dy } of look.eyes) {
+      onPlane(HALF);
+      sheet.translate(dx, dy);
+      sheet.save();
+      sheet.fillStyle = sheet.strokeStyle = "#fff";
+      for (let a = 0; a < 12; a++) {
+        sheet.save();
+        sheet.translate(Math.cos(a * Math.PI / 6) * 1.5, Math.sin(a * Math.PI / 6) * 1.5);
+        paintEye(sheet, mark);
+        sheet.restore();
+      }
+      sheet.restore();
+      sheet.fillStyle = sheet.strokeStyle = "#151515";
+      paintEye(sheet, mark);
+    }
+  }
+  return { canvas: sheet.canvas, x: 0, y: 0, size, cx: pivot[0], cy: pivot[1], radius };
+}
+var materials = /* @__PURE__ */ new Map();
+function emojiMaterial(emoji, state) {
+  const shown = expression(emoji.char, state);
+  const key = `${shown}|${JSON.stringify(emoji)}`;
+  let material = materials.get(key);
+  if (!material) {
+    material = { id: `emoji:${key}`, margin: 8, render: (shape, view, look, scale) => render(emoji, shown, shape, view, look, scale) };
+    if (materials.size > 200) materials.clear();
+    materials.set(key, material);
+  }
+  return material;
+}
+function emojiPicture(look, size) {
+  const surface = mountCanvas(document.createElement("div"), "still", look.definition, void 0);
+  const ctx = pen(size, size);
+  const css = size / (window.devicePixelRatio || 1);
+  paintCanvas(surface, liveFrame(look.definition, { color: look.color, size: css, state: "idle", mood: "neutral", reducedMotion: true }), css, look.color, "#151515", emojiMaterial(look.emoji, "idle"));
+  ctx.drawImage(surface.canvas, surface.left, surface.top);
+  releaseCanvas(surface);
+  return ctx.canvas;
+}
+
 // plugin/src/gallery.json
 var gallery_default = [
   {
@@ -6865,55 +7354,9 @@ var gallery_default = [
   }
 ];
 
-// plugin/src/look.js
-var MARK = "\nHAVT1";
-var HEX2 = /^#[0-9a-f]{6}$/i;
-var PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]{1,6000}$/;
-var TAIL_CHARS = 12288;
-var MATERIALS = ["flat", "fluffy", "glass"];
-var num3 = (n, lo, hi) => typeof n === "number" && n >= lo && n <= hi;
-function checked(x) {
-  const d = x?.definition;
-  const e = d?.eyes;
-  if (typeof x?.agent !== "string" || !HEX2.test(x.color) || !HEX2.test(x.eyeColor)) return null;
-  if (typeof d?.id !== "string" || typeof d.name !== "string" || !PATH.test(d.body?.path ?? "")) return null;
-  if (!num3(e?.x, 0, 100) || !num3(e.y, 0, 100) || !num3(e.spacing, 0, 100) || !num3(e.scale, 0.1, 5)) return null;
-  return {
-    agent: x.agent,
-    color: x.color,
-    eyeColor: x.eyeColor,
-    material: MATERIALS.includes(x.material) ? x.material : "flat",
-    background: HEX2.test(x.background?.base) && HEX2.test(x.background?.glow) ? { base: x.background.base, glow: x.background.glow } : null,
-    definition: { version: 1, id: d.id.slice(0, 64), name: d.name.slice(0, 64), body: { path: d.body.path }, eyes: { x: e.x, y: e.y, spacing: e.spacing, scale: e.scale } }
-  };
-}
-var bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-function readLook(src) {
-  if (typeof src !== "string" || !src.startsWith("data:image/")) return null;
-  try {
-    const b64 = src.slice(src.indexOf(",") + 1);
-    const tail = new TextDecoder().decode(bytesOf(b64.slice(-TAIL_CHARS)));
-    const at = tail.lastIndexOf(MARK);
-    return at < 0 ? null : checked(JSON.parse(tail.slice(at + MARK.length)));
-  } catch {
-    return null;
-  }
-}
-function writeLook(src, look) {
-  const comma = src.indexOf(",") + 1;
-  const all = [bytesOf(src.slice(comma)), new TextEncoder().encode(MARK + JSON.stringify(look))];
-  let bin = "";
-  for (const part of all) for (let i = 0; i < part.length; i += 8192) bin += String.fromCharCode(...part.subarray(i, i + 8192));
-  return src.slice(0, comma) + btoa(bin);
-}
-function eyeColorFor(color) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.36 ? "#151515" : "#f7f7f2";
-}
-
 // plugin/src/customize.js
 var FINISHES = { fluffy, glass };
-var materialOf = (name) => FINISHES[name] ?? "flat";
+var materialOf = (look, state) => look.material === "emoji" ? emojiMaterial(look.emoji, state) : FINISHES[look.material] ?? "flat";
 var SWATCHES = ["#f2384b", "#ff6a1a", "#f8a01c", "#1fbf68", "#14b3a5", "#1f7cf2", "#8b5cf6", "#ec4899", "#a8693f", "#7a7a7a", "#f4f4f4"];
 var PICTURE_PX = 256;
 var customizeCss = `
@@ -6938,27 +7381,40 @@ var customizeCss = `
 .hac-pick:hover{background:color-mix(in srgb,currentColor 11%,transparent)}
 .hac-pick[aria-pressed=true]{background:color-mix(in srgb,currentColor 14%,transparent);box-shadow:inset 0 0 0 2px var(--ui-text-primary)}
 .hac-pick img{display:block;width:100%;height:100%}
+.hac-eyes{display:flex;align-items:center;gap:8px;width:max-content;margin:14px 0 0;font-size:13px;cursor:pointer}
+.hac-emoji{box-sizing:border-box;width:100%;height:36px;padding:0 12px;border:0;border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;font:inherit;font-size:16px}
+.hac-emoji::placeholder{color:var(--ui-text-secondary);font-size:13.5px}
+.hac-missing{margin:6px 0 0;font-size:12px;color:var(--ui-text-secondary)}
+.hac-genres{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.hac-genre{height:28px;padding:0 11px;border:0;border-radius:14px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.hac-genre:hover{background:color-mix(in srgb,currentColor 13%,transparent)}
+.hac-genre[aria-pressed=true]{background:var(--ui-text-primary);color:var(--ui-chat-surface-background,var(--background))}
+.hac-glyph{font:30px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji}
 .hac-foot{display:flex;align-items:center;gap:8px;padding:10px 14px 12px;flex:none;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
 .hac-save{flex:1;height:36px;border:0;border-radius:10px;background:var(--ui-text-primary);color:var(--ui-chat-surface-background,var(--background));font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .hac-save:disabled{opacity:.35;cursor:default}
 .hac-undo{height:36px;padding:0 12px;border:0;border-radius:10px;background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
-:is(.hac-agent,.hac-color,.hac-pick,.hac-save,.hac-undo):focus-visible{outline:2px solid #3b9dff;outline-offset:2px}
+:is(.hac-agent,.hac-color,.hac-pick,.hac-save,.hac-undo,.hac-genre,.hac-emoji):focus-visible{outline:2px solid #3b9dff;outline-offset:2px}
 `;
 var svgUrl = (definition, color, size) => `data:image/svg+xml,${encodeURIComponent(renderAvatarSvg(definition, { color, eyeColor: eyeColorFor(color), size, state: "idle", mood: "neutral" }))}`;
-var sameLook = (a, b) => !!a && !!b && a.definition.body.path === b.definition.body.path && a.color === b.color && a.material === b.material;
+var sameLook = (a, b) => !!a && !!b && a.definition.body.path === b.definition.body.path && a.color === b.color && a.material === b.material && a.emoji?.char === b.emoji?.char && a.emoji?.eyes === b.emoji?.eyes;
 async function pictureOf(look, backdrop) {
-  const img = new Image();
-  img.src = svgUrl(look.definition, look.color, PICTURE_PX);
-  await img.decode();
+  let img;
+  if (look.material === "emoji") img = emojiPicture(look, PICTURE_PX);
+  else {
+    img = new Image();
+    img.src = svgUrl(look.definition, look.color, PICTURE_PX);
+    await img.decode();
+  }
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = PICTURE_PX;
-  const pen = canvas.getContext("2d");
+  const pen2 = canvas.getContext("2d");
   if (backdrop) {
-    pen.fillStyle = `color-mix(in srgb, ${look.color} 22%, ${eyeColorFor(look.color) === "#151515" ? "#14141c" : "#ffffff"})`;
-    pen.fillRect(0, 0, PICTURE_PX, PICTURE_PX);
+    pen2.fillStyle = `color-mix(in srgb, ${look.color} 22%, ${eyeColorFor(look.color) === "#151515" ? "#14141c" : "#ffffff"})`;
+    pen2.fillRect(0, 0, PICTURE_PX, PICTURE_PX);
   }
   const inset = backdrop ? PICTURE_PX * 0.08 : 0;
-  pen.drawImage(img, inset, inset, PICTURE_PX - 2 * inset, PICTURE_PX - 2 * inset);
+  pen2.drawImage(img, inset, inset, PICTURE_PX - 2 * inset, PICTURE_PX - 2 * inset);
   return writeLook(canvas.toDataURL("image/webp", 0.9), look);
 }
 var pictureNow = async (name) => {
@@ -6973,7 +7429,7 @@ async function store(name, image, onWear) {
 function Stage({ look }) {
   const ref = useRef(null);
   const avatar = useRef(null);
-  const options = { definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: materialOf(look.material) };
+  const options = { definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: materialOf(look) };
   useEffect(() => {
     avatar.current = mountAvatar(ref.current, { ...options, state: "idle", mood: "happy", followPointer: true, label: "", reducedMotion: "system" });
     return () => avatar.current.destroy();
@@ -7003,6 +7459,47 @@ function Grid({ title, items, look, onPick }) {
     ]
   });
 }
+var CHARACTERS = "Characters";
+function Genres({ look, genre, setGenre, onPick }) {
+  const [missing, setMissing] = useState(null);
+  const wear2 = (char) => {
+    const made = traceEmoji(char);
+    setMissing(made ? null : char);
+    if (made) onPick({ ...made, material: look.emoji ? look.material : "emoji" });
+  };
+  const pack = PACKS.find((p) => p.genre === genre);
+  return jsxs("section", {
+    children: [
+      jsx("h3", { className: "hac-label", children: "Turn an emoji into an avatar" }),
+      jsx("input", {
+        className: "hac-emoji",
+        value: "",
+        placeholder: "Type or paste any emoji",
+        "aria-label": "Type or paste any emoji",
+        autoComplete: "off",
+        spellCheck: false,
+        onChange: (e) => {
+          const char = emojiIn(e.target.value);
+          if (char) wear2(char);
+          else if (e.target.value.trim()) setMissing(e.target.value.trim().slice(0, 12));
+        }
+      }),
+      missing && jsx("p", { className: "hac-missing", role: "status", children: emojiIn(missing) ? `This device can\u2019t draw ${missing}. Try another one.` : `\u201C${missing}\u201D is not an emoji.` }),
+      jsx("div", {
+        className: "hac-genres",
+        role: "group",
+        "aria-label": "Genre",
+        children: [CHARACTERS, ...PACKS.map((p) => p.genre)].map((g) => jsx("button", { type: "button", className: "hac-genre", "aria-pressed": g === genre, onClick: () => setGenre(g), children: g }, g))
+      }),
+      pack && jsx("div", {
+        className: "hac-grid",
+        children: pack.items.map(
+          ({ char, name }) => jsx("button", { type: "button", className: "hac-pick hac-glyph", title: name, "aria-label": name, "aria-pressed": look.emoji?.char === char, onClick: () => wear2(char), children: char }, char)
+        )
+      })
+    ]
+  });
+}
 var withThumb = (x) => ({ ...x, url: svgUrl(x.definition, x.color, 64) });
 function Customize({ agent, onBack, onWear, Face: Face2, backdrop }) {
   const connection = useValue(host.state.connectionId);
@@ -7011,6 +7508,7 @@ function Customize({ agent, onBack, onWear, Face: Face2, backdrop }) {
   const [look, setLook] = useState(null);
   const [undo, setUndo] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [genre, setGenre] = useState(CHARACTERS);
   const { data: agents = [] } = useQuery({
     queryKey: ["hermes-avatar", "agents", connection],
     queryFn: async () => (await host.request("profiles.list", { include_sessions: false })).profiles
@@ -7038,6 +7536,7 @@ function Customize({ agent, onBack, onWear, Face: Face2, backdrop }) {
   const label = (a) => a?.display_name || (a?.is_default ? defaultAgentDisplayName("default") : a?.name);
   const who = label(agents.find((a) => a.name === name)) ?? name;
   const change = (patch) => setLook((now) => ({ ...now, ...patch }));
+  const pickCharacter = (patch) => setLook((now) => ({ ...now, ...patch, emoji: null, material: now.material === "emoji" ? "flat" : now.material }));
   const run = async (work) => {
     setBusy(true);
     try {
@@ -7050,7 +7549,7 @@ function Customize({ agent, onBack, onWear, Face: Face2, backdrop }) {
   };
   const save = () => run(async () => {
     const before = await pictureNow(name);
-    const next = { agent: name, definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: look.material };
+    const next = { agent: name, definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: look.material, ...look.emoji && { emoji: look.emoji } };
     await store(name, await pictureOf(next, backdrop), onWear);
     setUndo({ image: before, saved });
     setSaved(next);
@@ -7100,10 +7599,14 @@ function Customize({ agent, onBack, onWear, Face: Face2, backdrop }) {
             jsx(SegmentedControl, {
               value: look.material,
               onChange: (material) => change({ material }),
-              options: [{ id: "flat", label: "Smooth" }, { id: "fluffy", label: "Fluffy" }, { id: "glass", label: "Glass" }]
+              options: [...look.emoji ? [{ id: "emoji", label: "Emoji" }] : [], { id: "flat", label: "Smooth" }, { id: "fluffy", label: "Fluffy" }, { id: "glass", label: "Glass" }]
             }),
-            jsx("h3", { className: "hac-label", children: "Color" }),
-            jsxs("div", {
+            look.material === "emoji" && jsxs("label", {
+              className: "hac-eyes",
+              children: [jsx(Switch, { checked: look.emoji.eyes, size: "xs", onCheckedChange: (eyes) => change({ emoji: { ...look.emoji, eyes } }) }), "Live eyes"]
+            }),
+            look.material !== "emoji" && jsx("h3", { className: "hac-label", children: "Color" }),
+            look.material !== "emoji" && jsxs("div", {
               className: "hac-colors",
               children: [
                 ...SWATCHES.map((c) => jsx("button", { type: "button", className: "hac-color", style: { "--c": c }, "aria-label": `Color ${c}`, "aria-pressed": look.color === c, onClick: () => change({ color: c }) }, c)),
@@ -7116,8 +7619,9 @@ function Customize({ agent, onBack, onWear, Face: Face2, backdrop }) {
                 }, "any")
               ]
             }),
-            jsx(Grid, { title: "New", items: groups.fresh, look, onPick: change }),
-            jsx(Grid, { title: "Open Bot Avatar originals", items: groups.original, look, onPick: change })
+            jsx(Genres, { look, genre, setGenre, onPick: change }),
+            genre === CHARACTERS && jsx(Grid, { title: "New", items: groups.fresh, look, onPick: pickCharacter }),
+            genre === CHARACTERS && jsx(Grid, { title: "Open Bot Avatar originals", items: groups.original, look, onPick: pickCharacter })
           ]
         })
       }),
@@ -7718,16 +8222,17 @@ function LiveFace({ name, look, size }) {
     if (liveNow >= MAX_LIVE) return;
     liveNow += 1;
     const agentId = norm(name);
+    const now = live.get(agentId) ?? { state: "idle", mood: "neutral" };
     const avatar = mountAvatar(ref.current, {
       definition: look.definition,
       color: look.color,
       eyeColor: look.eyeColor,
-      material: materialOf(look.material),
-      ...live.get(agentId) ?? { state: "idle", mood: "neutral" },
+      material: materialOf(look, now.state),
+      ...now,
       label: "",
       reducedMotion: "system"
     });
-    const off = onState((id, now) => id === agentId && avatar.update(now));
+    const off = onState((id, now2) => id === agentId && avatar.update({ ...now2, material: materialOf(look, now2.state) }));
     return () => {
       off();
       avatar.destroy();

@@ -8,6 +8,8 @@ Live animated faces for your [Hermes](https://github.com/NousResearch/hermes-age
 
 - **Faces that react.** An agent's avatar thinks, works, waits for you and celebrates along with the real chat.
 - **43 characters**, any color, three finishes: Smooth, Fluffy and Glass.
+- **Any emoji.** Type or paste one and it becomes a live avatar that turns, blinks and celebrates, or a Smooth, Fluffy or Glass version of
+  its shape. Eight genres to browse. Faces change expression while the agent works.
 - **One row per agent**, showing its last message. Pin, drag, hide, or right-click for more. Older chats are behind the clock button.
 - **Your look follows the agent.** It is saved inside the agent's own picture, so every device with the plugin shows it.
 

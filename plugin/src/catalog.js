@@ -40,16 +40,17 @@ function LiveFace({ name, look, size }) {
     if (liveNow >= MAX_LIVE) return
     liveNow += 1
     const agentId = norm(name)
+    const now = live.get(agentId) ?? { state: 'idle', mood: 'neutral' }
     const avatar = mountAvatar(ref.current, {
       definition: look.definition,
       color: look.color,
       eyeColor: look.eyeColor,
-      material: materialOf(look.material),
-      ...(live.get(agentId) ?? { state: 'idle', mood: 'neutral' }),
+      material: materialOf(look, now.state),
+      ...now,
       label: '',
       reducedMotion: 'system'
     })
-    const off = onState((id, now) => id === agentId && avatar.update(now))
+    const off = onState((id, now) => id === agentId && avatar.update({ ...now, material: materialOf(look, now.state) }))
     return () => {
       off()
       avatar.destroy()

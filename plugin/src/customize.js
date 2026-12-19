@@ -2,7 +2,7 @@
  * The Customize panel: pick an agent, a character, a colour and a finish, see it live, save.
  * roster.js shows it and provides the `bl-` header styles it uses.
  */
-import { Codicon, defaultAgentDisplayName, host, SegmentedControl, setPortalAgentAvatar, useQuery, useValue } from '@hermes/plugin-sdk'
+import { Codicon, defaultAgentDisplayName, host, SegmentedControl, setPortalAgentAvatar, Switch, useQuery, useValue } from '@hermes/plugin-sdk'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -10,11 +10,14 @@ import { mountAvatar } from '../../vendor/open-bot-avatar/src/dom/index.ts'
 import { fluffy } from '../../vendor/open-bot-avatar/src/dom/materials/fluffy.ts'
 import { glass } from '../../vendor/open-bot-avatar/src/dom/materials/glass.ts'
 import { renderAvatarSvg } from '../../vendor/open-bot-avatar/src/index.ts'
+import { PACKS } from './emoji-packs.js'
+import { emojiIn, emojiMaterial, emojiPicture, traceEmoji } from './emoji.js'
 import gallery from './gallery.json'
 import { eyeColorFor, readLook, writeLook } from './look.js'
 
 const FINISHES = { fluffy, glass }
-export const materialOf = name => FINISHES[name] ?? 'flat'
+/** @param {object} look @param {string} [state] what the agent is doing: emoji faces change expression with it */
+export const materialOf = (look, state) => (look.material === 'emoji' ? emojiMaterial(look.emoji, state) : FINISHES[look.material] ?? 'flat')
 
 const SWATCHES = ['#f2384b', '#ff6a1a', '#f8a01c', '#1fbf68', '#14b3a5', '#1f7cf2', '#8b5cf6', '#ec4899', '#a8693f', '#7a7a7a', '#f4f4f4']
 const PICTURE_PX = 256
@@ -41,23 +44,36 @@ export const customizeCss = `
 .hac-pick:hover{background:color-mix(in srgb,currentColor 11%,transparent)}
 .hac-pick[aria-pressed=true]{background:color-mix(in srgb,currentColor 14%,transparent);box-shadow:inset 0 0 0 2px var(--ui-text-primary)}
 .hac-pick img{display:block;width:100%;height:100%}
+.hac-eyes{display:flex;align-items:center;gap:8px;width:max-content;margin:14px 0 0;font-size:13px;cursor:pointer}
+.hac-emoji{box-sizing:border-box;width:100%;height:36px;padding:0 12px;border:0;border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;font:inherit;font-size:16px}
+.hac-emoji::placeholder{color:var(--ui-text-secondary);font-size:13.5px}
+.hac-missing{margin:6px 0 0;font-size:12px;color:var(--ui-text-secondary)}
+.hac-genres{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.hac-genre{height:28px;padding:0 11px;border:0;border-radius:14px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.hac-genre:hover{background:color-mix(in srgb,currentColor 13%,transparent)}
+.hac-genre[aria-pressed=true]{background:var(--ui-text-primary);color:var(--ui-chat-surface-background,var(--background))}
+.hac-glyph{font:30px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji}
 .hac-foot{display:flex;align-items:center;gap:8px;padding:10px 14px 12px;flex:none;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
 .hac-save{flex:1;height:36px;border:0;border-radius:10px;background:var(--ui-text-primary);color:var(--ui-chat-surface-background,var(--background));font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .hac-save:disabled{opacity:.35;cursor:default}
 .hac-undo{height:36px;padding:0 12px;border:0;border-radius:10px;background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
-:is(.hac-agent,.hac-color,.hac-pick,.hac-save,.hac-undo):focus-visible{outline:2px solid #3b9dff;outline-offset:2px}
+:is(.hac-agent,.hac-color,.hac-pick,.hac-save,.hac-undo,.hac-genre,.hac-emoji):focus-visible{outline:2px solid #3b9dff;outline-offset:2px}
 `
 
 const svgUrl = (definition, color, size) =>
   `data:image/svg+xml,${encodeURIComponent(renderAvatarSvg(definition, { color, eyeColor: eyeColorFor(color), size, state: 'idle', mood: 'neutral' }))}`
 
-const sameLook = (a, b) => !!a && !!b && a.definition.body.path === b.definition.body.path && a.color === b.color && a.material === b.material
+const sameLook = (a, b) => !!a && !!b && a.definition.body.path === b.definition.body.path && a.color === b.color && a.material === b.material && a.emoji?.char === b.emoji?.char && a.emoji?.eyes === b.emoji?.eyes
 
 /** The still picture for places that cannot draw live. It shows the flat finish, on a soft disc if asked. */
 async function pictureOf(look, backdrop) {
-  const img = new Image()
-  img.src = svgUrl(look.definition, look.color, PICTURE_PX)
-  await img.decode()
+  let img
+  if (look.material === 'emoji') img = emojiPicture(look, PICTURE_PX)
+  else {
+    img = new Image()
+    img.src = svgUrl(look.definition, look.color, PICTURE_PX)
+    await img.decode()
+  }
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = PICTURE_PX
   const pen = canvas.getContext('2d')
@@ -84,7 +100,7 @@ async function store(name, image, onWear) {
 function Stage({ look }) {
   const ref = useRef(null)
   const avatar = useRef(null)
-  const options = { definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: materialOf(look.material) }
+  const options = { definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: materialOf(look) }
   useEffect(() => {
     avatar.current = mountAvatar(ref.current, { ...options, state: 'idle', mood: 'happy', followPointer: true, label: '', reducedMotion: 'system' })
     return () => avatar.current.destroy()
@@ -116,6 +132,51 @@ function Grid({ title, items, look, onPick }) {
   })
 }
 
+const CHARACTERS = 'Characters'
+
+/** The genre chips, the box that turns any emoji into an avatar, and the chosen genre's emoji. */
+function Genres({ look, genre, setGenre, onPick }) {
+  const [missing, setMissing] = useState(null)
+  const wear = char => {
+    const made = traceEmoji(char)
+    setMissing(made ? null : char)
+    // A new emoji shows as itself; staying on fluffy or glass keeps that finish.
+    if (made) onPick({ ...made, material: look.emoji ? look.material : 'emoji' })
+  }
+  const pack = PACKS.find(p => p.genre === genre)
+  return jsxs('section', {
+    children: [
+      jsx('h3', { className: 'hac-label', children: 'Turn an emoji into an avatar' }),
+      jsx('input', {
+        className: 'hac-emoji',
+        value: '',
+        placeholder: 'Type or paste any emoji',
+        'aria-label': 'Type or paste any emoji',
+        autoComplete: 'off',
+        spellCheck: false,
+        onChange: e => {
+          const char = emojiIn(e.target.value)
+          if (char) wear(char)
+          else if (e.target.value.trim()) setMissing(e.target.value.trim().slice(0, 12))
+        }
+      }),
+      missing && jsx('p', { className: 'hac-missing', role: 'status', children: emojiIn(missing) ? `This device can\u2019t draw ${missing}. Try another one.` : `\u201c${missing}\u201d is not an emoji.` }),
+      jsx('div', {
+        className: 'hac-genres',
+        role: 'group',
+        'aria-label': 'Genre',
+        children: [CHARACTERS, ...PACKS.map(p => p.genre)].map(g => jsx('button', { type: 'button', className: 'hac-genre', 'aria-pressed': g === genre, onClick: () => setGenre(g), children: g }, g))
+      }),
+      pack && jsx('div', {
+        className: 'hac-grid',
+        children: pack.items.map(({ char, name }) =>
+          jsx('button', { type: 'button', className: 'hac-pick hac-glyph', title: name, 'aria-label': name, 'aria-pressed': look.emoji?.char === char, onClick: () => wear(char), children: char }, char)
+        )
+      })
+    ]
+  })
+}
+
 const withThumb = x => ({ ...x, url: svgUrl(x.definition, x.color, 64) })
 
 /** @param {{ agent: string, onBack: () => void, onWear: (agent: string, image: string | null) => void, Face: Function, backdrop?: boolean }} props */
@@ -126,6 +187,7 @@ export function Customize({ agent, onBack, onWear, Face, backdrop }) {
   const [look, setLook] = useState(null)
   const [undo, setUndo] = useState(null) // { image } from before the last save
   const [busy, setBusy] = useState(false)
+  const [genre, setGenre] = useState(CHARACTERS)
   const { data: agents = [] } = useQuery({
     queryKey: ['hermes-avatar', 'agents', connection],
     queryFn: async () => (await host.request('profiles.list', { include_sessions: false })).profiles
@@ -156,6 +218,7 @@ export function Customize({ agent, onBack, onWear, Face, backdrop }) {
   const label = a => a?.display_name || (a?.is_default ? defaultAgentDisplayName('default') : a?.name)
   const who = label(agents.find(a => a.name === name)) ?? name
   const change = patch => setLook(now => ({ ...now, ...patch }))
+  const pickCharacter = patch => setLook(now => ({ ...now, ...patch, emoji: null, material: now.material === 'emoji' ? 'flat' : now.material }))
   const run = async work => {
     setBusy(true)
     try {
@@ -169,7 +232,7 @@ export function Customize({ agent, onBack, onWear, Face, backdrop }) {
   const save = () =>
     run(async () => {
       const before = await pictureNow(name)
-      const next = { agent: name, definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: look.material }
+      const next = { agent: name, definition: look.definition, color: look.color, eyeColor: eyeColorFor(look.color), material: look.material, ...(look.emoji && { emoji: look.emoji }) }
       await store(name, await pictureOf(next, backdrop), onWear)
       setUndo({ image: before, saved })
       setSaved(next)
@@ -221,10 +284,14 @@ export function Customize({ agent, onBack, onWear, Face, backdrop }) {
             jsx(SegmentedControl, {
               value: look.material,
               onChange: material => change({ material }),
-              options: [{ id: 'flat', label: 'Smooth' }, { id: 'fluffy', label: 'Fluffy' }, { id: 'glass', label: 'Glass' }]
+              options: [...(look.emoji ? [{ id: 'emoji', label: 'Emoji' }] : []), { id: 'flat', label: 'Smooth' }, { id: 'fluffy', label: 'Fluffy' }, { id: 'glass', label: 'Glass' }]
             }),
-            jsx('h3', { className: 'hac-label', children: 'Color' }),
-            jsxs('div', {
+            look.material === 'emoji' && jsxs('label', {
+              className: 'hac-eyes',
+              children: [jsx(Switch, { checked: look.emoji.eyes, size: 'xs', onCheckedChange: eyes => change({ emoji: { ...look.emoji, eyes } }) }), 'Live eyes']
+            }),
+            look.material !== 'emoji' && jsx('h3', { className: 'hac-label', children: 'Color' }),
+            look.material !== 'emoji' && jsxs('div', {
               className: 'hac-colors',
               children: [
                 ...SWATCHES.map(c => jsx('button', { type: 'button', className: 'hac-color', style: { '--c': c }, 'aria-label': `Color ${c}`, 'aria-pressed': look.color === c, onClick: () => change({ color: c }) }, c)),
@@ -237,8 +304,9 @@ export function Customize({ agent, onBack, onWear, Face, backdrop }) {
                 }, 'any')
               ]
             }),
-            jsx(Grid, { title: 'New', items: groups.fresh, look, onPick: change }),
-            jsx(Grid, { title: 'Open Bot Avatar originals', items: groups.original, look, onPick: change })
+            jsx(Genres, { look, genre, setGenre, onPick: change }),
+            genre === CHARACTERS && jsx(Grid, { title: 'New', items: groups.fresh, look, onPick: pickCharacter }),
+            genre === CHARACTERS && jsx(Grid, { title: 'Open Bot Avatar originals', items: groups.original, look, onPick: pickCharacter })
           ]
         })
       }),

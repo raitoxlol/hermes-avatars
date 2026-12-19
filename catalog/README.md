@@ -4,6 +4,8 @@ A live animated face for every agent, in a messenger-style list inside Hermes De
 
 - **Faces that react.** In the Agents pane, each face thinks, works, waits and celebrates along with the real chat.
 - **43 characters**, any color, three finishes: Smooth, Fluffy and Glass. Pick one under **Customize** or **Avatars** in the rail.
+- **Any emoji.** Type or paste one and it becomes a live avatar that turns, blinks and celebrates, or a Smooth, Fluffy or Glass version of
+  its shape. Eight genres to browse. Faces change expression while the agent works.
 - **One row per agent**, with its last message. Pin, drag, hide, or right-click for more. Past chats are behind the clock button.
 - In small windows and on phones, open the list from **Avatars** in the rail.
 

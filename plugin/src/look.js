@@ -1,5 +1,5 @@
 /**
- * A look is { agent, definition, color, eyeColor, material, background? }. Customize and the CLI store it inside the
+ * A look is { agent, definition, color, eyeColor, material, background?, emoji? }. Customize and the CLI store it inside the
  * agent's own picture, after the image data, where image decoders ignore it. So the one file Hermes
  * already syncs carries everything, and every device running this plugin can draw it live.
  */
@@ -8,9 +8,21 @@ const HEX = /^#[0-9a-f]{6}$/i
 const PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]{1,6000}$/
 const TAIL_CHARS = 12288 // base64, a multiple of 4; a look is 1 to 2 KB
 
-export const MATERIALS = ['flat', 'fluffy', 'glass']
+/** `emoji` draws look.emoji itself; versions that do not know it draw the same body flat. */
+export const MATERIALS = ['flat', 'fluffy', 'glass', 'emoji']
+
+/** Exactly one emoji, however many characters it is joined from. */
+const ONE = /^(?:\p{RI}\p{RI}|[0-9#*]\uFE0F?\u20E3|(?=.*[\p{Extended_Pictographic}\p{Emoji_Presentation}])[\p{Emoji}\p{Emoji_Modifier}\u200D\uFE0F\u{E0020}-\u{E007F}]+)$/u
+
+export const isEmoji = s => typeof s === 'string' && s.length <= 32 && ONE.test(s)
 
 const num = (n, lo, hi) => typeof n === 'number' && n >= lo && n <= hi
+
+function checkedEmoji(e) {
+  const b = e?.box
+  if (!isEmoji(e?.char) || !num(b?.x, 0, 100) || !num(b.y, 0, 100) || !num(b.w, 1, 100) || !num(b.h, 1, 100)) return null
+  return { char: e.char, box: { x: b.x, y: b.y, w: b.w, h: b.h }, eyes: e.eyes === true }
+}
 
 /** The picture came over the network: accept exactly the known shape and nothing else. */
 function checked(x) {
@@ -19,11 +31,13 @@ function checked(x) {
   if (typeof x?.agent !== 'string' || !HEX.test(x.color) || !HEX.test(x.eyeColor)) return null
   if (typeof d?.id !== 'string' || typeof d.name !== 'string' || !PATH.test(d.body?.path ?? '')) return null
   if (!num(e?.x, 0, 100) || !num(e.y, 0, 100) || !num(e.spacing, 0, 100) || !num(e.scale, 0.1, 5)) return null
+  const emoji = checkedEmoji(x.emoji)
   return {
     agent: x.agent,
     color: x.color,
     eyeColor: x.eyeColor,
-    material: MATERIALS.includes(x.material) ? x.material : 'flat',
+    material: MATERIALS.includes(x.material) && (x.material !== 'emoji' || emoji) ? x.material : 'flat',
+    emoji,
     background: HEX.test(x.background?.base) && HEX.test(x.background?.glow) ? { base: x.background.base, glow: x.background.glow } : null,
     definition: { version: 1, id: d.id.slice(0, 64), name: d.name.slice(0, 64), body: { path: d.body.path }, eyes: { x: e.x, y: e.y, spacing: e.spacing, scale: e.scale } }
   }

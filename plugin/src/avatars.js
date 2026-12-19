@@ -137,7 +137,7 @@ function mountOn(img, who, prefs) {
     definition: a.definition,
     color: a.color,
     eyeColor: a.eyeColor,
-    material: materialOf(a.material),
+    material: materialOf(a, s.state),
     state: s.state,
     mood: s.mood,
     label: '',
@@ -255,7 +255,7 @@ export function registerAvatars(ctx) {
 
   const unBusy = followBusy()
   const unState = onState((agentId, now) => {
-    for (const m of mounts.values()) if (m.agentId === agentId) m.avatar.update(now)
+    for (const m of mounts.values()) if (m.agentId === agentId) m.avatar.update({ ...now, material: materialOf(m.who.look, now.state) })
   })
 
   // Debug/automation door (tests, screenshots): window.__hermesAvatar.
