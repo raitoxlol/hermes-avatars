@@ -1,0 +1,9 @@
+{
+  "name": "hermes-avatars",
+  "label": "Animated Avatars",
+  "description": "Assembles animated WebP avatar loops for browsers that cannot write WebP (Safari), so Customize saves a moving picture from any device.",
+  "icon": "Smiley",
+  "version": "1.2.0",
+  "tab": { "hidden": true },
+  "api": "plugin_api.py"
+}

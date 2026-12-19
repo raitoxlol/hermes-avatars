@@ -7399,6 +7399,25 @@ function animate(files, size, ms) {
   return join([Uint8Array.from([...ascii("RIFF"), ...u24(body.length), body.length >>> 24]), body]);
 }
 var bytesOf2 = (url) => Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+var restFn = null;
+function setRest(fn) {
+  restFn = fn ?? null;
+}
+async function assembleOnHost(pngFrames) {
+  if (!restFn) return null;
+  try {
+    const res = await restFn("/render", { method: "POST", body: { frames: pngFrames, fps: FPS }, timeoutMs: 3e4 });
+    if (typeof res?.data === "string" && res.data.startsWith("data:image/webp")) {
+      const check = new Image();
+      check.src = res.data;
+      await check.decode();
+      return res.data;
+    }
+  } catch (err) {
+    console.warn("[hermes-avatar] host assembly failed:", err?.message ?? err);
+  }
+  return null;
+}
 async function pictureOf(look, { material, size, backdrop }) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -7420,7 +7439,16 @@ async function pictureOf(look, { material, size, backdrop }) {
   };
   try {
     const still = draw(null, "image/webp");
-    if (!still.startsWith("data:image/webp")) return still;
+    if (!still.startsWith("data:image/webp")) {
+      const frames2 = Math.round(loopSeconds(look.definition) * FPS);
+      const pngFrames = [];
+      for (let i = 0; i < frames2; i++) {
+        pngFrames.push(draw(i / FPS, "image/png"));
+        if (i % 4 === 3) await new Promise((done) => setTimeout(done));
+      }
+      const moving2 = await assembleOnHost(pngFrames);
+      return moving2 ?? still;
+    }
     const frames = Math.round(loopSeconds(look.definition) * FPS);
     const files = [];
     for (let i = 0; i < frames; i++) {
@@ -8876,6 +8904,8 @@ var index_default = {
   description: "Live animated faces for your agents, a messenger-style agent list, and a panel to pick each look.",
   defaultEnabled: true,
   register(ctx) {
+    setRest(ctx.rest?.bind(ctx) ?? null);
+    ctx.onDispose(() => setRest(null));
     registerAvatars(ctx);
     registerSidebar(ctx, wear);
     registerMini(ctx, {

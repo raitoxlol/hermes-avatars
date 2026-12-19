@@ -1,6 +1,8 @@
 /**
  * The picture Customize saves: a short idle loop of the look, in its own finish. Places that cannot run this plugin,
- * such as the phone app and notifications, show it as it is. Browsers that cannot write WebP get a still.
+ * such as the phone app and notifications, show it as it is. A browser that cannot write WebP (Safari) paints PNG
+ * frames instead and the plugin's own backend (/api/plugins/hermes-avatar/render) assembles them; with no backend
+ * reachable it falls back to a still.
  */
 import { mountCanvas, paintCanvas, releaseCanvas } from '../../vendor/open-bot-avatar/src/dom/paint.ts'
 import { liveFrame, renderAvatarSvg } from '../../vendor/open-bot-avatar/src/render.ts'
@@ -68,6 +70,29 @@ function animate(files, size, ms) {
 
 const bytesOf = url => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0))
 
+// The plugin's ctx.rest, handed over at register() time; null outside Hermes (tests, gallery).
+let restFn = null
+export function setRest(fn) {
+  restFn = fn ?? null
+}
+
+/** PNG frames → animated WebP data URL, assembled server-side; null when no backend answers. */
+async function assembleOnHost(pngFrames) {
+  if (!restFn) return null
+  try {
+    const res = await restFn('/render', { method: 'POST', body: { frames: pngFrames, fps: FPS }, timeoutMs: 30000 })
+    if (typeof res?.data === 'string' && res.data.startsWith('data:image/webp')) {
+      const check = new Image()
+      check.src = res.data
+      await check.decode()
+      return res.data
+    }
+  } catch (err) {
+    console.warn('[hermes-avatar] host assembly failed:', err?.message ?? err)
+  }
+  return null
+}
+
 /**
  * @param {{ definition: object, color: string, eyeColor: string }} look
  * @param {{ material: unknown, size: number, backdrop?: string | null }} options `backdrop`: a colour behind the character
@@ -94,7 +119,17 @@ export async function pictureOf(look, { material, size, backdrop }) {
   }
   try {
     const still = draw(null, 'image/webp')
-    if (!still.startsWith('data:image/webp')) return still // Safari writes PNG
+    if (!still.startsWith('data:image/webp')) {
+      // Safari writes PNG. Paint the frames as PNGs and let the plugin's backend assemble the loop.
+      const frames = Math.round(loopSeconds(look.definition) * FPS)
+      const pngFrames = []
+      for (let i = 0; i < frames; i++) {
+        pngFrames.push(draw(i / FPS, 'image/png'))
+        if (i % 4 === 3) await new Promise(done => setTimeout(done)) // keep the window responsive
+      }
+      const moving = await assembleOnHost(pngFrames)
+      return moving ?? still // still is PNG here: a flat but valid picture
+    }
     const frames = Math.round(loopSeconds(look.definition) * FPS)
     const files = []
     for (let i = 0; i < frames; i++) {

@@ -39,6 +39,17 @@ cp hermes-avatars/desktop/plugin.js ~/.hermes/desktop-plugins/hermes-avatars/
 ```
 
 Run this on the computer the app runs on. For the browser version, that is the Hermes server.
+
+**Saving from Safari (optional).** Safari cannot write WebP, so Customize would save a still picture from an iPhone. To keep the picture
+moving, add the small backend in [`backend/`](backend/) on the Hermes server (it uses Pillow, which Hermes ships with):
+
+```sh
+mkdir -p ~/.hermes/plugins/hermes-avatars
+cp -r hermes-avatars/backend/* ~/.hermes/plugins/hermes-avatars/
+```
+
+Then add `hermes-avatars` to `plugins.enabled` in `~/.hermes/config.yaml` and restart the Hermes web server. Without it everything still works;
+only saves from Safari stay still.
 </details>
 
 There is also a smaller edition in [`catalog/`](catalog/) that uses only the official plugin SDK: the agent list gets its own pane beside

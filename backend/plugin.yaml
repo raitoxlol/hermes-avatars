@@ -1,0 +1,4 @@
+name: hermes-avatars
+version: 1.2.0
+description: Animated per-agent avatars — the desktop half is the plugin itself; this half assembles moving pictures for browsers that cannot write WebP.
+author: raitoxlol
