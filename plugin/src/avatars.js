@@ -16,7 +16,7 @@ import { chooseSound } from '../../src/sound.mjs'
 const TAG = '[hermes-avatar]'
 const PHOTO = 'img.portal-agent-orb-photo'
 /** Live canvases at once; past this, orbs keep the animated WebP (cheap on phones). */
-const MAX_LIVE = matchMedia('(pointer: coarse)').matches ? 6 : 24
+const MAX_LIVE = matchMedia('(pointer: coarse)').matches ? 16 : 24
 /** Smaller orbs (sidebar dots) keep the WebP: a canvas loop per 16px dot is not worth it. */
 const MIN_LIVE_PX = 14
 

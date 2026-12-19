@@ -116,7 +116,7 @@ function Mount({ storage }) {
 }
 
 /** avatars.js draws the live face over this. */
-const Face = ({ name, size }) => jsx(AgentOrb, { profile: name, connectionId: useValue(host.state.connectionId), size })
+export const Face = ({ name, size }) => jsx(AgentOrb, { profile: name, connectionId: useValue(host.state.connectionId), size })
 
 export function registerSidebar(ctx, onWear) {
   $enabled.set(ctx.storage.get('enabled', true))

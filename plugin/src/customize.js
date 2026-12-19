@@ -56,7 +56,7 @@ export const customizeCss = `
 .hac-glyph{font:30px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji}
 .hac-foot{display:flex;align-items:center;gap:8px;padding:10px 14px 12px;flex:none;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
 .hac-save{flex:1;height:36px;border:0;border-radius:10px;background:var(--ui-text-primary);color:var(--ui-chat-surface-background,var(--background));font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
-.hac-save:disabled{opacity:.35;cursor:default}
+.hac-save:disabled{background:color-mix(in srgb,var(--ui-text-primary) 12%,transparent);color:var(--ui-text-secondary);cursor:default}
 .hac-undo{height:36px;padding:0 12px;border:0;border-radius:10px;background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
 :is(.hac-agent,.hac-color,.hac-pick,.hac-save,.hac-undo,.hac-genre,.hac-emoji):focus-visible{outline:2px solid #3b9dff;outline-offset:2px}
 `

@@ -48,6 +48,9 @@ Chats, and the faces are live there. Use one or the other, not both.
 
 - **In the phone's browser**, open the same Hermes address you use elsewhere and sign in. The list, the live faces and Customize all work there.
   Add it to your home screen to open it like an app.
+- **The Avatars app** is a full screen of your agents' live faces. Add `?avatars` to that address (for example
+  `https://your-hermes-address/?avatars`), then use Share, Add to Home Screen. Faces also react to chats started on another device.
+  Tap a face to customize it, or the bubble to chat. `?avatars=<agent>` opens one agent's Customize. On a computer, it is the smiley in the side rail.
 - **In the Hermes Mobile app**, plugins do not run, so faces do not react and there is no Customize. It can only use the picture Customize
   saved: a short moving loop in the finish you picked, or a still when you saved from Safari.
 
