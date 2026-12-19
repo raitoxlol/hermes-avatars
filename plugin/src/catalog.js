@@ -1,11 +1,11 @@
 // The edition for the Hermes plugin catalog: the agent list in a pane of its own, with live faces in it.
 // It only uses the plugin SDK and never touches Hermes' own markup.
-import { AgentOrb, atom, host, PALETTE_AREA, setPortalAgentAvatar, useValue } from '@hermes/plugin-sdk'
+import { AgentOrb, atom, host, PALETTE_AREA, ROUTES_AREA, setPortalAgentAvatar, SIDEBAR_NAV_AREA, useValue } from '@hermes/plugin-sdk'
 import { useEffect, useRef } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 import { mountAvatar } from '../../vendor/open-bot-avatar/src/dom/index.ts'
-import { customizeCss, materialOf } from './customize.js'
+import { Customize, customizeCss, materialOf } from './customize.js'
 import { readLook } from './look.js'
 import { $customize, keyOf, registerRoster, Roster, rosterCss } from './roster.js'
 import { followBusy, live, norm, onState, readEvent, setState, stopTimers } from './states.js'
@@ -65,7 +65,24 @@ function Face({ name, size }) {
   return look ? jsx(LiveFace, { name, look, size }) : jsx(AgentOrb, { profile: name, connectionId, size })
 }
 
+const PATH = '/hermes-avatars'
+/** The pane folds away in small windows; the page does not. */
+const show = () => (host.state.viewport.get().width < 1024 || !host.revealPane ? host.navigate(PATH) : host.revealPane('hermes-avatars:agents'))
+
 const Pane = ({ storage }) => jsxs('div', { style: { height: '100%', minHeight: 0 }, children: [jsx('style', { children: rosterCss + customizeCss }), jsx(Roster, { storage })] })
+
+/** The rail's page. Small windows fold the pane away, so there it is the agent list; else it is Customize. */
+function Page({ storage }) {
+  const small = useValue(host.state.viewport).width < 1024
+  const agent = keyOf(useValue(host.state.profile))
+  return jsxs('div', {
+    className: 'h-full',
+    style: { width: '100%', maxWidth: small ? undefined : 460, margin: '0 auto' },
+    children: small
+      ? jsx(Pane, { storage })
+      : [jsx('style', { children: rosterCss + customizeCss }, 'css'), jsx(Customize, { agent, onBack: () => host.navigate('/'), onWear: wear, Face, backdrop: true }, 'panel')]
+  })
+}
 
 export default {
   id: 'hermes-avatars',
@@ -95,8 +112,11 @@ export default {
     const unConnection = host.state.connectionId.subscribe(refresh)
 
     ctx.registerMany([
-      { id: 'agents', area: 'panes', title: 'Agents', data: { placement: 'left', width: '300px' }, render: () => jsx(Pane, { storage: ctx.storage }) },
-      { id: 'customize', area: PALETTE_AREA, data: { id: 'hermes-avatars.customize', keywords: ['avatar', 'face', 'color', 'character'], label: 'Customize agent avatars', run: () => $customize.set(keyOf(host.state.profile.get())) } }
+      { id: 'agents', area: 'panes', title: 'Agents', data: { placement: 'left', dock: { pane: 'workspace', pos: 'left' }, width: '300px', minWidth: '240px', collapsible: true }, render: () => jsx(Pane, { storage: ctx.storage }) },
+      { id: 'customize', area: PALETTE_AREA, data: { id: 'hermes-avatars.customize', keywords: ['avatar', 'face', 'color', 'character'], label: 'Customize agent avatars', run: () => { $customize.set(keyOf(host.state.profile.get())); show() } } },
+      { id: 'show', area: PALETTE_AREA, data: { id: 'hermes-avatars.show', keywords: ['agents', 'avatars', 'faces', 'list'], label: 'Show the agent list', run: show } },
+      { id: 'page', area: ROUTES_AREA, data: { path: PATH }, render: () => jsx(Page, { storage: ctx.storage }) },
+      { id: 'nav', area: SIDEBAR_NAV_AREA, data: { path: PATH, label: 'Avatars', codicon: 'smiley' } }
     ])
     ctx.onDispose(() => {
       unBusy?.()

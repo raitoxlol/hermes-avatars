@@ -39,6 +39,9 @@ cp hermes-avatars/desktop/plugin.js ~/.hermes/desktop-plugins/hermes-avatars/
 Run this on the computer the app runs on. For the browser version, that is the Hermes server.
 </details>
 
+There is also a smaller edition in [`catalog/`](catalog/) that uses only the official plugin SDK: the agent list gets its own pane beside
+Chats, and the faces are live there. Use one or the other, not both.
+
 ## Use
 
 ![Agent list with its right-click menu](docs/agents.jpg)

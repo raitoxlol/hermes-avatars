@@ -1,7 +1,7 @@
 /* Hermes Avatar Engine, built from plugin/src. Includes open-bot-avatar (MIT, Dominik Scholz): https://github.com/DominikScholz/open-bot-avatar */
 
 // plugin/src/catalog.js
-import { AgentOrb, atom as atom2, host as host4, PALETTE_AREA, setPortalAgentAvatar as setPortalAgentAvatar2, useValue as useValue3 } from "@hermes/plugin-sdk";
+import { AgentOrb, atom as atom2, host as host4, PALETTE_AREA, ROUTES_AREA, setPortalAgentAvatar as setPortalAgentAvatar2, SIDEBAR_NAV_AREA, useValue as useValue3 } from "@hermes/plugin-sdk";
 import { useEffect as useEffect3, useRef as useRef2 } from "react";
 import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
 
@@ -7741,7 +7741,18 @@ function Face({ name, size }) {
   const connectionId = useValue3(host4.state.connectionId);
   return look ? jsx3(LiveFace, { name, look, size }) : jsx3(AgentOrb, { profile: name, connectionId, size });
 }
+var PATH2 = "/hermes-avatars";
+var show = () => host4.state.viewport.get().width < 1024 || !host4.revealPane ? host4.navigate(PATH2) : host4.revealPane("hermes-avatars:agents");
 var Pane = ({ storage }) => jsxs3("div", { style: { height: "100%", minHeight: 0 }, children: [jsx3("style", { children: rosterCss + customizeCss }), jsx3(Roster, { storage })] });
+function Page({ storage }) {
+  const small = useValue3(host4.state.viewport).width < 1024;
+  const agent = keyOf(useValue3(host4.state.profile));
+  return jsxs3("div", {
+    className: "h-full",
+    style: { width: "100%", maxWidth: small ? void 0 : 460, margin: "0 auto" },
+    children: small ? jsx3(Pane, { storage }) : [jsx3("style", { children: rosterCss + customizeCss }, "css"), jsx3(Customize, { agent, onBack: () => host4.navigate("/"), onWear: wear, Face, backdrop: true }, "panel")]
+  });
+}
 var catalog_default = {
   id: "hermes-avatars",
   name: "Hermes Avatars",
@@ -7767,8 +7778,14 @@ var catalog_default = {
     const unGateway = host4.state.gateway.subscribe(refresh);
     const unConnection = host4.state.connectionId.subscribe(refresh);
     ctx.registerMany([
-      { id: "agents", area: "panes", title: "Agents", data: { placement: "left", width: "300px" }, render: () => jsx3(Pane, { storage: ctx.storage }) },
-      { id: "customize", area: PALETTE_AREA, data: { id: "hermes-avatars.customize", keywords: ["avatar", "face", "color", "character"], label: "Customize agent avatars", run: () => $customize.set(keyOf(host4.state.profile.get())) } }
+      { id: "agents", area: "panes", title: "Agents", data: { placement: "left", dock: { pane: "workspace", pos: "left" }, width: "300px", minWidth: "240px", collapsible: true }, render: () => jsx3(Pane, { storage: ctx.storage }) },
+      { id: "customize", area: PALETTE_AREA, data: { id: "hermes-avatars.customize", keywords: ["avatar", "face", "color", "character"], label: "Customize agent avatars", run: () => {
+        $customize.set(keyOf(host4.state.profile.get()));
+        show();
+      } } },
+      { id: "show", area: PALETTE_AREA, data: { id: "hermes-avatars.show", keywords: ["agents", "avatars", "faces", "list"], label: "Show the agent list", run: show } },
+      { id: "page", area: ROUTES_AREA, data: { path: PATH2 }, render: () => jsx3(Page, { storage: ctx.storage }) },
+      { id: "nav", area: SIDEBAR_NAV_AREA, data: { path: PATH2, label: "Avatars", codicon: "smiley" } }
     ]);
     ctx.onDispose(() => {
       unBusy?.();
